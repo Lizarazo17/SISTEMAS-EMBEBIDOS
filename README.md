@@ -1,15 +1,15 @@
 # SISTEMAS-EMBEBIDOS
-# 🌱 Automatic Reforestation Excavator
+# Automatic Reforestation Excavator
 
-## 📌 Project Description
-This project presents a **scale model of an automated excavator** designed to support **reforestation processes**.  
-The machine is capable of **digging small holes**, **placing seeds**, and **covering the soil again**, simulating a real-world tree planting process.
+## Project Description
+This project presents a scale model of an automated excavator designed to support reforestation processes.  
+The machine is capable of digging small holes, placing seeds, and covering the soil again, simulating a real-world tree planting process.
 
-The main goal is to demonstrate how **engineering and robotics** can contribute to **environmental protection** and the fight against climate change.
+The main goal is to demonstrate how engineering and robotics can contribute to environmental protection and the fight against climate change.
 
 ---
 
-## 🎯 Objectives
+## Objectives
 - Simulate an automated reforestation process  
 - Raise awareness about the importance of planting trees  
 - Apply principles of robotics, mechanics, and programming  
@@ -17,25 +17,25 @@ The main goal is to demonstrate how **engineering and robotics** can contribute 
 
 ---
 
-## ⚙️ How It Works
+## How It Works
 1. The excavator moves to the planting area.
 2. The bucket digs a small hole in the soil.
-3. A dispensing system releases a “seed” (green beads or pellets).
+3. A dispensing system releases a seed.
 4. The bucket covers the hole with soil.
 5. The process repeats in different areas of the terrain.
 
 ---
 
-## 🧠 Technologies Used
-- Microcontroller (Arduino / ESP32)
+## Technologies Used
+- Microcontroller (Arduino or ESP32)
 - Servo motors
 - DC motors
 - Position or distance sensors
-- Mechanical structure (3D printed parts or recycled materials)
+- Mechanical structure made with 3D printed or recycled materials
 
 ---
 
-## 🌍 Environmental Impact
+## Environmental Impact
 - Encourages automated reforestation
 - Reduces human labor in hard-to-reach areas
 - Promotes sustainable technological solutions
@@ -43,7 +43,7 @@ The main goal is to demonstrate how **engineering and robotics** can contribute 
 
 ---
 
-## 🚀 Future Applications
+## Future Applications
 - Reforestation in deforested areas
 - Integration with drones for large-scale planting
 - Soil moisture sensor integration
@@ -51,17 +51,23 @@ The main goal is to demonstrate how **engineering and robotics** can contribute 
 
 ---
 
-## 📚 Educational Use
-This project is ideal for:
+## Educational Use
+This project is suitable for:
 - Science fairs
 - School and university projects
-- Environmental robotics demonstrations
-- Sustainability workshops
+- Robotics demonstrations
+- Environmental education activities
 
 ---
 
-## 📄 License
+## License
 This project is released under the MIT License.
+
+---
+
+## Contributions
+Contributions are welcome.  
+Any improvement or idea that supports environmental sustainability is encour
 
 ---
 
