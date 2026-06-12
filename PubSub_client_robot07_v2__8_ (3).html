@@ -1,0 +1,2383 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard · Robot 07</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --border:   #30363d;
+      --accent:   #00e5ff;
+      --accent2:  #7c3aed;
+      --warn:     #f59e0b;
+      --danger:   #ef4444;
+      --ok:       #22c55e;
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --mono:     'Share Tech Mono', monospace;
+      --sans:     'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    header .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+      transition: background .3s, box-shadow .3s;
+    }
+    header .dot.on  { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    header h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: .05em; }
+    header h1 span { color: var(--accent); }
+    header .badge {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: .75rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    /* ── GRID ── */
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel h3 {
+      font-size: .8rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .panel h3 span { color: var(--accent); }
+
+    /* ── INPUTS ── */
+    label { font-size: .75rem; color: var(--muted); }
+    input, textarea, button {
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .85rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { height: 72px; resize: vertical; }
+
+    button {
+      cursor: pointer;
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: .8rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      background: transparent;
+      border-color: var(--border);
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+    button.primary:hover { background: #00bcd4; }
+    button:disabled { opacity: .35; cursor: default; }
+    #status-text {
+      font-family: var(--mono);
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    /* ── LOG ── */
+    #log {
+      background: var(--bg);
+      color: #4ade80;
+      font-family: var(--mono);
+      font-size: .78rem;
+      height: 180px;
+      overflow-y: auto;
+      border-radius: 7px;
+      padding: 10px;
+      white-space: pre-wrap;
+      border: 1px solid var(--border);
+    }
+    .topic-btn {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .72rem;
+      cursor: pointer;
+      margin: 2px;
+      width: auto;
+    }
+    .topic-btn.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+    /* ── CÁMARA ── */
+    #cam {
+      image-rendering: pixelated;
+      width: 100%;
+      max-width: 320px;
+      display: block;
+      border-radius: 6px;
+    }
+    #camInfo { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+
+    /* ── VOLTAJE OLED ── */
+    .volt-display {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .volt-value {
+      font-family: var(--mono);
+      font-size: 2.4rem;
+      font-weight: 700;
+      color: var(--ok);
+      letter-spacing: .04em;
+      transition: color .4s;
+    }
+    .volt-value.warn   { color: var(--warn); }
+    .volt-value.danger { color: var(--danger); }
+    .volt-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .volt-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      border-radius: 999px;
+      transition: width .5s, background .4s;
+    }
+    .volt-bar.warn   { background: var(--warn); }
+    .volt-bar.danger { background: var(--danger); }
+    .volt-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: .72rem;
+      color: var(--muted);
+    }
+    .volt-label {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    #voltStatus {
+      font-size: .78rem;
+      font-family: var(--mono);
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--ok);
+      color: #000;
+      font-weight: 700;
+      display: inline-block;
+      width: fit-content;
+      transition: background .4s;
+    }
+    #voltStatus.warn   { background: var(--warn); }
+    #voltStatus.danger { background: var(--danger); }
+    #voltTs { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+
+    /* ── CONTROL ── */
+    .ctrl-mode-bar { display: flex; gap: 8px; }
+    .ctrl-mode-bar button { flex: 1; }
+    .ctrl-mode-bar button.active-carro {
+      background: #1565c0; color: #fff; border-color: #1565c0;
+    }
+    .ctrl-mode-bar button.active-mearm {
+      background: var(--accent2); color: #fff; border-color: var(--accent2);
+    }
+    .ctrl-status { font-family: var(--mono); font-size: .75rem; color: var(--muted); min-height: 16px; }
+
+    /* Grilla de botones */
+    .ctrl-grid { display: grid; gap: 6px; }
+    .ctrl-grid-carro { grid-template-columns: 1fr 1fr 1fr; }
+    .ctrl-grid-mearm { grid-template-columns: repeat(5, 1fr); }
+    .ctrl-btn {
+      padding: 10px 0;
+      font-size: .9rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #1c2128;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      text-align: center;
+      transition: background .1s, transform .08s;
+      width: auto;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed { background: #2d333b; transform: scale(.94); }
+    .ctrl-btn.nav { background: #0d2135; border-color: #1e5080; color: var(--accent); }
+    .ctrl-btn.nav:active, .ctrl-btn.nav.pressed { background: #1e3a54; }
+    .ctrl-btn.stop-btn { background: #2d1515; border-color: #7f2020; color: var(--danger); }
+    .ctrl-btn.stop-btn:active { background: #5c2323; }
+    .ctrl-btn.mearm-btn { background: #1f1535; border-color: #6b3a9a; color: #c084fc; }
+    .ctrl-btn.mearm-btn:active { background: #3b256e; }
+    .ctrl-kbd-hint { font-size: .7rem; color: var(--muted); }
+    .ctrl-panel-carro { display: block; }
+    .ctrl-panel-mearm { display: none; }
+
+    hr { border: none; border-top: 1px solid var(--border); }
+
+    #subsList { list-style: none; font-family: var(--mono); font-size: .78rem; }
+    #subsList li { padding: 2px 0; color: var(--muted); }
+    #subsList li b { color: var(--text); }
+
+    /* ── DETECCIÓN DE COLOR ── */
+    .color-indicators {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .color-card {
+      flex: 1;
+      min-width: 110px;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: border-color .3s, box-shadow .3s;
+    }
+    .color-card.detected-red   { border-color: #ef4444; box-shadow: 0 0 14px #ef444455; }
+    .color-card.detected-blue  { border-color: #3b82f6; box-shadow: 0 0 14px #3b82f655; }
+    .color-dot-big {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      transition: background .3s;
+    }
+    .color-card-label {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .color-pct {
+      font-family: var(--mono);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      transition: color .3s;
+    }
+    .color-pct.active-red  { color: #ef4444; }
+    .color-pct.active-blue { color: #60a5fa; }
+    .color-bar-mini {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .color-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width .4s;
+    }
+    .color-bar-fill.red  { background: #ef4444; }
+    .color-bar-fill.blue { background: #3b82f6; }
+    .color-badge {
+      font-size: .7rem;
+      font-family: var(--mono);
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: var(--border);
+      color: var(--muted);
+      font-weight: 700;
+      transition: background .3s, color .3s;
+    }
+    .color-badge.on-red   { background: #ef4444; color: #fff; }
+    .color-badge.on-blue  { background: #3b82f6; color: #fff; }
+    #colorCamCanvas {
+      image-rendering: pixelated;
+      width: 100%;
+      max-width: 320px;
+      border-radius: 6px;
+      display: block;
+    }
+    #colorTs { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="dot" id="wsDot"></div>
+  <h1>ROBOT <span>07</span> · Dashboard</h1>
+  <span class="badge" id="hdrPrefix">UDFJC/emb1/robot07</span>
+</header>
+
+<div id="grid">
+
+  <!-- ===================================================== -->
+  <!-- PANEL: CONEXIÓN                                        -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-connection">
+    <h3>Conexión <span>WebSocket</span></h3>
+    <label>IP del Broker</label>
+    <input id="ip" value="192.168.1.3">
+    <label>Puerto WebSocket</label>
+    <input id="port" value="5052">
+    <button class="primary" id="btnConnect">Conectar</button>
+    <button id="btnDisconnect" disabled>Desconectar</button>
+    <span id="status-text">Desconectado</span>
+  </section>
+
+  <script>
+  let CLIENT_MAC = localStorage.getItem("client_mac");
+  if (!CLIENT_MAC) {
+    CLIENT_MAC = crypto.randomUUID();
+    localStorage.setItem("client_mac", CLIENT_MAC);
+  }
+
+  let ws = null;
+  const statusText    = document.getElementById("status-text");
+  const wsDot         = document.getElementById("wsDot");
+  const btnConnect    = document.getElementById("btnConnect");
+  const btnDisconnect = document.getElementById("btnDisconnect");
+
+  btnConnect.onclick = () => {
+    const ip   = document.getElementById("ip").value;
+    const port = document.getElementById("port").value;
+    const url  = `ws://${ip}:${port}/ws`;
+    addLog("debug", `Conectando → ${url}`);
+    ws = new WebSocket(url);
+    ws.binaryType = "arraybuffer";
+
+    ws.onopen = () => {
+      statusText.textContent  = "🟢 Conectado";
+      wsDot.classList.add("on");
+      btnConnect.disabled    = true;
+      btnDisconnect.disabled = false;
+
+      // Suscribir TODOS los topics al broker desde onopen
+      // para garantizar que el broker los registre antes de que lleguen mensajes
+      const p = bus.prefix;
+      [
+        p + "/camera/frame",
+        p + "/debug/voltage",
+        p + "/debug/watchdog",
+        p + "/control/cmd",
+        p + "/sensors/distance",
+        p + "/sensors/arm",
+      ].forEach(t => {
+        ws.send(JSON.stringify({ action: "SUB", topic: t }));
+        addLog("debug", "SUB -> " + t);
+      });
+
+      // Polling de frames cada 1 s para mantener el stream vivo
+      if (window._camInterval) clearInterval(window._camInterval);
+      window._camInterval = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN)
+          ws.send(JSON.stringify({ action: "PUB", topic: p + "/camera/frame", data: {} }));
+      }, 1000);
+    };
+    ws.onclose = () => {
+      statusText.textContent = "🔴 Desconectado";
+      wsDot.classList.remove("on");
+      btnConnect.disabled    = false;
+      btnDisconnect.disabled = true;
+      if (window._camInterval) { clearInterval(window._camInterval); window._camInterval = null; }
+    };
+    ws.onerror = (e) => addLog("debug", "WS error: " + (e.message || ""));
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.action === "PUB") bus.publish(msg.topic, msg.data);
+      } catch(e) { console.error("JSON inválido:", e); }
+    };
+  };
+  btnDisconnect.onclick = () => { if (ws) ws.close(); };
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: VOLTAJE VSYS (OLED mirror)                      -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-voltage">
+    <h3>Alimentación <span>VSYS</span></h3>
+    <div class="volt-display">
+      <span class="volt-label">Voltaje de entrada</span>
+      <div class="volt-value" id="voltValue">— . — — —  V</div>
+      <div class="volt-bar-wrap">
+        <div class="volt-bar" id="voltBar"></div>
+      </div>
+      <div class="volt-meta">
+        <span>3.0 V</span>
+        <span>4.0 V</span>
+        <span>5.5 V</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="voltStatus">Sin datos</span>
+        <span id="voltTs"></span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+  function updateVoltagePanel(v) {
+    const el    = document.getElementById("voltValue");
+    const bar   = document.getElementById("voltBar");
+    const badge = document.getElementById("voltStatus");
+    const ts    = document.getElementById("voltTs");
+
+    const pct = Math.min(Math.max((v - 3.0) / 2.5, 0), 1.0) * 100;
+    el.textContent  = v.toFixed(3) + " V";
+    bar.style.width = pct + "%";
+
+    // Quitar clases anteriores
+    [el, bar, badge].forEach(e => e.classList.remove("warn", "danger"));
+
+    if (v < 3.5) {
+      el.classList.add("danger"); bar.classList.add("danger");
+      badge.classList.add("danger");
+      badge.textContent = "⚠ VOLTAJE BAJO";
+    } else if (v < 4.5) {
+      el.classList.add("warn"); bar.classList.add("warn");
+      badge.classList.add("warn");
+      badge.textContent = "USB · Power";
+    } else {
+      badge.textContent = "✓ Batería OK";
+    }
+
+    const now = new Date();
+    ts.textContent = `Actualizado: ${now.toLocaleTimeString()}`;
+  }
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: DISTANCIA VL53L0X                               -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-distance">
+    <h3>Distancia <span>VL53L0X · sensors/distance</span></h3>
+    <div class="volt-display">
+      <span class="volt-label">Distancia medida</span>
+      <div class="volt-value" id="distValue" style="color:var(--accent)">— — —  mm</div>
+      <div class="volt-bar-wrap">
+        <div class="volt-bar" id="distBar" style="background:var(--accent)"></div>
+      </div>
+      <div class="volt-meta">
+        <span>0 mm</span>
+        <span>1000 mm</span>
+        <span>2000 mm</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="distStatus" style="font-size:.78rem;font-family:var(--mono);padding:4px 10px;border-radius:6px;background:var(--muted);color:#000;font-weight:700;">Sin datos</span>
+        <span id="distTs" style="font-family:var(--mono);font-size:.7rem;color:var(--muted);"></span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+  function updateDistancePanel(mm) {
+    const el     = document.getElementById("distValue");
+    const bar    = document.getElementById("distBar");
+    const badge  = document.getElementById("distStatus");
+    const ts     = document.getElementById("distTs");
+    const cm     = (mm / 10).toFixed(1);
+
+    el.textContent   = `${mm} mm  (${cm} cm)`;
+    const pct        = Math.min(mm / 2000, 1.0) * 100;
+    bar.style.width  = pct + "%";
+
+    if (mm < 100) {
+      badge.style.background = "var(--danger)";
+      badge.textContent = "⚠ MUY CERCA";
+    } else if (mm < 400) {
+      badge.style.background = "var(--warn)";
+      badge.textContent = "Cerca";
+    } else {
+      badge.style.background = "var(--ok)";
+      badge.textContent = "Libre";
+    }
+    ts.textContent = `Actualizado: ${new Date().toLocaleTimeString()}`;
+  }
+
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: SUSCRIPCIONES                                   -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-subs">
+    <h3>Suscripciones <span>PubSub</span></h3>
+    <button id="btnRefreshSubs">Actualizar</button>
+    <ul id="subsList"></ul>
+  </section>
+
+  <script>
+  function compareTopics(pattern, topic) {
+    const p = pattern.split('/');
+    const t = topic.split('/');
+    for (let i = 0; i < p.length; i++) {
+      if (p[i] === '#') return true;
+      if (p[i] === '+') { if (i >= t.length) return false; continue; }
+      if (i >= t.length || p[i] !== t[i]) return false;
+    }
+    return p.length === t.length;
+  }
+
+  class PubSub {
+    constructor() { this.subs = {}; this.prefix = "UDFJC/emb1/robot07"; }
+    subscribe(pattern, cb) {
+      if (!this.subs[pattern]) this.subs[pattern] = [];
+      this.subs[pattern].push(cb);
+      refreshSubscriptionsPanel();
+    }
+    publish(topic, message) {
+      for (const pattern in this.subs) {
+        if (compareTopics(pattern, topic))
+          this.subs[pattern].forEach(cb => cb(topic, message));
+      }
+      if (this.subs["*"]) this.subs["*"].forEach(cb => cb(topic, message));
+    }
+  }
+
+  const bus = new PubSub();
+  const subsList = document.getElementById("subsList");
+
+  function refreshSubscriptionsPanel() {
+    subsList.innerHTML = "";
+    for (const p in bus.subs) {
+      const li = document.createElement("li");
+      const n  = bus.subs[p].length;
+      li.innerHTML = `<b>${p}</b> <span>(${n} cb)</span>`;
+      subsList.appendChild(li);
+    }
+    document.getElementById("hdrPrefix").textContent = bus.prefix;
+  }
+  document.getElementById("btnRefreshSubs").onclick = refreshSubscriptionsPanel;
+  refreshSubscriptionsPanel();
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: ENVÍO DE MENSAJES                               -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-messages">
+    <h3>Mensajes <span>Pub/Sub</span></h3>
+    <label>Prefijo base</label>
+    <input id="basePrefix" value="UDFJC/emb1">
+    <label>ID del robot</label>
+    <input id="robotId" type="number" value="07" min="0" step="1">
+    <label>Prefijo completo</label>
+    <input id="fullPrefix" readonly style="color:var(--muted)">
+    <hr>
+    <label>Tópico (sufijo)</label>
+    <input id="msgTopic" value="control/cmd">
+    <label>Payload JSON</label>
+    <textarea id="msgPayload">{"action":"KEY","key":"UP"}</textarea>
+    <button class="primary" id="btnPub">Publicar</button>
+    <button id="btnSub">Suscribir</button>
+  </section>
+
+  <script>
+  const basePrefixInput = document.getElementById("basePrefix");
+  const robotIdInput    = document.getElementById("robotId");
+  const fullPrefixInput = document.getElementById("fullPrefix");
+
+  function updatePrefixFromParts() {
+    let base = (basePrefixInput.value || "").trim().replace(/\/$/, "");
+    let rid  = (robotIdInput.value || "").trim() || "7";
+    fullPrefixInput.value = `${base}/robot${rid.padStart(2,"0")}`;
+    bus.prefix = fullPrefixInput.value;
+    document.getElementById("hdrPrefix").textContent = bus.prefix;
+  }
+  updatePrefixFromParts();
+  basePrefixInput.onchange = updatePrefixFromParts;
+  robotIdInput.onchange    = updatePrefixFromParts;
+
+  bus.pub = function(topic, message) {
+    bus.publish(topic, message);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ action:"PUB", topic, data: message }));
+      addLog(topic, "PUB → WS");
+    } else {
+      addLog(topic, "PUB (local, sin WS)");
+    }
+  };
+  bus.pub_pre = function(sufijo, msg) {
+    let s = (sufijo||"").trim().replace(/^\//, "");
+    bus.pub(`${bus.prefix}/${s}`, msg);
+  };
+  bus.sub = function(topic, cb) {
+    bus.subscribe(topic, cb);
+    if (ws && ws.readyState === WebSocket.OPEN)
+      ws.send(JSON.stringify({ action:"SUB", topic }));
+  };
+  bus.sub_pre = function(sufijo, cb) {
+    let s = (sufijo||"").trim().replace(/^\//, "");
+    bus.sub(`${bus.prefix}/${s}`, cb);
+  };
+
+  document.getElementById("btnPub").onclick = () => {
+    const suf   = document.getElementById("msgTopic").value;
+    const topic = `${bus.prefix}/${suf}`;
+    const data  = JSON.parse(document.getElementById("msgPayload").value);
+    bus.pub(topic, data);
+  };
+  document.getElementById("btnSub").onclick = () => {
+    const suf   = document.getElementById("msgTopic").value;
+    const topic = `${bus.prefix}/${suf}`;
+    bus.sub(topic, (t, m) => addLog(t, JSON.stringify(m)));
+  };
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: LOG                                             -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-log">
+    <h3>Log <span>consola</span></h3>
+    <div id="filters"></div>
+    <pre id="log"></pre>
+  </section>
+
+  <script>
+  const logBox     = document.getElementById("log");
+  const filtersDiv = document.getElementById("filters");
+  const topicButtons = {};
+  let visibleTopics = new Set();
+
+  function addTopicButton(topic) {
+    if (topicButtons[topic]) return;
+    visibleTopics.add(topic);
+    const btn = document.createElement("button");
+    btn.className   = "topic-btn active";
+    btn.textContent = topic.split("/").slice(-2).join("/"); // mostrar solo sufijo
+    btn.title       = topic;
+    btn.onclick = () => {
+      const active = btn.classList.toggle("active");
+      if (active) visibleTopics.add(topic);
+      else visibleTopics.delete(topic);
+    };
+    filtersDiv.appendChild(btn);
+    topicButtons[topic] = btn;
+  }
+
+  function addLog(topic, txt) {
+    if (!topicButtons[topic]) addTopicButton(topic);
+    if (!visibleTopics.has(topic)) return;
+    const time = new Date().toLocaleTimeString();
+    logBox.textContent += `[${time}][${topic.split("/").pop()}] ${txt}\n`;
+    logBox.scrollTop = logBox.scrollHeight;
+    // Mantener máximo 200 líneas
+    const lines = logBox.textContent.split("\n");
+    if (lines.length > 200) logBox.textContent = lines.slice(-200).join("\n");
+  }
+
+  bus.subscribe("*", (topic, msg) => {
+    if (typeof msg === 'object') addLog(topic, JSON.stringify(msg).substring(0, 120));
+    else addLog(topic, String(msg));
+  });
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: CÁMARA                                          -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-camera">
+    <h3>Cámara <span>OV7670 · camera/frame</span></h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+      <button class="topic-btn active" id="btnFlipH" onclick="toggleFlip('h')">⇔ Flip H</button>
+      <button class="topic-btn"        id="btnFlipV" onclick="toggleFlip('v')">⇕ Flip V</button>
+    </div>
+    <canvas id="cam" width="40" height="30"
+      style="width:320px;height:240px;"></canvas>
+    <p id="camInfo"></p>
+  </section>
+
+  <script>
+  const canvas = document.getElementById("cam");
+  const ctx    = canvas.getContext("2d");
+
+  // Estado del flip — ajustable en tiempo real sin recargar
+  let flipH = true;   // horizontal activo por defecto (imagen al revés)
+  let flipV = false;
+
+  function toggleFlip(axis) {
+    if (axis === 'h') {
+      flipH = !flipH;
+      document.getElementById('btnFlipH').classList.toggle('active', flipH);
+    } else {
+      flipV = !flipV;
+      document.getElementById('btnFlipV').classList.toggle('active', flipV);
+    }
+  }
+
+  // ── Umbrales basados en mediciones reales de la OV7670 ──────────────────
+  // ROJO real:  R≈200  G≈96   B≈8    → R domina claramente, G y B bajos
+  // AZUL real:  R≈126  G≈148  B≈139  → G domina pero B≈G y ambos > R+15
+  //             La OV sin AWB no produce B alto al ver azul; lo ve grisáceo-verde.
+  //             Se detecta por: G alto, B cercano a G, R notablemente menor.
+  // ────────────────────────────────────────────────────────────────────────
+
+  // ── Umbrales calibrados con palitos reales (luz ambiente + linterna) ─────
+  // ROJO:     R=152 G=60  B=56  → R domina claramente
+  // AMARILLO: R=176 G=180 B=80  → R≈G altos, B bajo
+  // VERDE:    R=48  G=64  B=48  → G domina, R≈B bajos
+  const COLOR_DETECT_PCT = 1.5;   // umbral % para marcar SÍ/NO (palitos pequeños)
+  let FOCAL_K = 200; // px·cm — calibrar con cajeta a 20cm
+  let _lastSepFrontal = null;
+
+  // ── Clasificador de color FIJO (calibrado con diagnostico_color.py) ──
+  //  ORDEN CLAVE: primero ROJO/VERDE por dominancia de canal; AMARILLO al final,
+  //  solo cuando R≈G (ninguno domina) y B está bajo. Así el amarillo NO invade
+  //  rojo ni verde (un rojo/verde lavado tiene un canal dominante → se va a su color).
+  //    ROJO     : R domina.   ej. R152 G60  B56   (R-G~92)
+  //    VERDE    : G domina.   ej. R147 G178 B115  (G-R~31)
+  //    AMARILLO : R≈G altos, B bajo.  ej. R176 G180 B80  (min(R,G)-B~96)
+  //    Fondo negro/gris → saturación baja → se descarta.
+  //  → 0 ninguno · 1 rojo · 2 amarillo · 3 verde
+  function classifyPixel(r,g,b){
+    const sat = Math.max(r,g,b) - Math.min(r,g,b);
+    if (sat < 18) return 0;                                            // negro/gris = fondo
+    if ((r - g) >= 18 && (r - b) >= 25) return 1;                      // ROJO  (R domina)
+    if ((g - r) >= 18 && (g - b) >= 25) return 3;                      // VERDE (G domina)
+    if (Math.min(r,g) >= 100 && (Math.min(r,g) - b) >= 50) return 2;   // AMARILLO (R≈G altos, B bajo)
+    return 0;
+  }
+
+  let colorCanvas = null, colorCtx = null;
+
+  bus.sub_pre("camera/frame", (topic, payload) => {
+    if (!payload.frame || !payload.w || !payload.h) return;
+    if (!colorCanvas) {
+      colorCanvas = document.getElementById("colorCamCanvas");
+      colorCtx    = colorCanvas.getContext("2d");
+    }
+    const w = payload.w, h = payload.h;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width=w; canvas.height=h; }
+    if (colorCanvas.width !== w || colorCanvas.height !== h) { colorCanvas.width=w; colorCanvas.height=h; }
+
+    const bin = atob(payload.frame.replace(/\s/g,''));
+    const u8  = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+
+    const img = ctx.createImageData(w,h);
+    const ov  = colorCtx.createImageData(w,h);
+    const fH=flipH, fV=flipV, wm1=w-1, hm1=h-1;
+    let redCount=0, yellowCount=0, greenCount=0;
+    let redColSum=0, yellowColSum=0, greenColSum=0;
+
+    // ── Estadísticas para diagnóstico/calibración (como diagnostico_color.py) ──
+    let sumR=0,sumG=0,sumB=0, domR=0,domG=0,domB=0;
+    let minR=255,maxR=0,minG=255,maxG=0,minB=255,maxB=0;
+    let roiR=0,roiG=0,roiB=0,roiN=0;
+    const cx0=(w>>1)-4, cx1=(w>>1)+4, cy0=(h>>1)-4, cy1=(h>>1)+4; // ROI central ~8x8
+
+    for (let i=0,p=0; i<u8.length; i+=2,p++) {
+      const px=(u8[i]<<8)|u8[i+1];
+      const r=((px>>11)&0x1F)<<3, g=((px>>5)&0x3F)<<2, b=(px&0x1F)<<3;
+      const col=p%w, row=(p-col)/w;
+      const j=((fV?hm1-row:row)*w+(fH?wm1-col:col))<<2;
+      img.data[j]=r; img.data[j+1]=g; img.data[j+2]=b; img.data[j+3]=255;
+
+      sumR+=r; sumG+=g; sumB+=b;
+      if (r>=g && r>=b) domR++; else if (g>=b) domG++; else domB++;
+      if(r<minR)minR=r; if(r>maxR)maxR=r;
+      if(g<minG)minG=g; if(g>maxG)maxG=g;
+      if(b<minB)minB=b; if(b>maxB)maxB=b;
+      if (col>=cx0&&col<cx1&&row>=cy0&&row<cy1){ roiR+=r; roiG+=g; roiB+=b; roiN++; }
+
+      const cls = classifyPixel(r,g,b);
+      if (cls===1)      { redCount++;    redColSum   +=col; ov.data[j]=255;ov.data[j+1]=40; ov.data[j+2]=40; ov.data[j+3]=255; }
+      else if (cls===2) { yellowCount++; yellowColSum+=col; ov.data[j]=255;ov.data[j+1]=220;ov.data[j+2]=0;  ov.data[j+3]=255; }
+      else if (cls===3) { greenCount++;  greenColSum +=col; ov.data[j]=40; ov.data[j+1]=220;ov.data[j+2]=80; ov.data[j+3]=255; }
+      else { const gr=(r+g+b)/3|0; ov.data[j]=gr;ov.data[j+1]=gr;ov.data[j+2]=gr;ov.data[j+3]=255; }
+    }
+    ctx.putImageData(img,0,0);
+    colorCtx.putImageData(ov,0,0);
+    document.getElementById("camInfo").textContent=`RGB565 · ${u8.length} B · ${w}×${h}`;
+
+    const total=w*h;
+    window._camStats = {
+      w, h,
+      avg:   { r:sumR/total|0, g:sumG/total|0, b:sumB/total|0 },
+      dom:   { r:domR*100/total|0, g:domG*100/total|0, b:domB*100/total|0 },
+      range: { r:[minR,maxR], g:[minG,maxG], b:[minB,maxB] },
+      roi:   roiN ? { r:roiR/roiN|0, g:roiG/roiN|0, b:roiB/roiN|0 } : null
+    };
+
+    const rC=redCount  >5?redColSum   /redCount   :null;
+    const yC=yellowCount>5?yellowColSum/yellowCount:null;
+    const gC=greenCount>5?greenColSum /greenCount :null;
+    const sep=(rC!=null&&yC!=null)?Math.abs(yC-rC):null;
+    if(sep) _lastSepFrontal=sep;
+    const dist=sep&&sep>1?FOCAL_K/sep:null;
+
+    const rPct=redCount/total*100, yPct=yellowCount/total*100, gPct=greenCount/total*100;
+    // Orden de colores izq→der (para localización por triángulo)
+    const _trip=[['ROJO',rC],['AMARILLO',yC],['VERDE',gC]].filter(t=>t[1]!=null).sort((a,b)=>a[1]-b[1]);
+    const _order = _trip.length===3 ? _trip.map(t=>t[0]).join('-') : null;
+    // Estado de detección para la coreografía (búsqueda de palitos)
+    window._detection = {
+      red:rPct, yellow:yPct, green:gPct,
+      redCol:rC, yellowCol:yC, greenCol:gC, sep, dist,
+      order:_order,
+      allFound: (rPct>=COLOR_DETECT_PCT && yPct>=COLOR_DETECT_PCT && gPct>=COLOR_DETECT_PCT),
+      t: Date.now()
+    };
+
+    updateColorPanel(rPct, yPct, gPct, rC, yC, gC, dist, w);
+    // Alimentar gemelo 3D
+    if(window._twinUpdate) window._twinUpdate(rPct, yPct, gPct);
+  });
+
+  // Conectar el topic de voltaje al panel
+  bus.sub_pre("debug/voltage", (topic, payload) => {
+    if (typeof payload.vsys_v === "number") updateVoltagePanel(payload.vsys_v);
+  });
+
+  bus.sub_pre("sensors/distance", (topic, payload) => {
+    if (typeof payload.mm === "number") updateDistancePanel(payload.mm);
+  });
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: CONTROL CARRO + MEARM                           -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-control">
+    <h3>Control <span>robot07</span></h3>
+
+    <div class="ctrl-mode-bar">
+      <button id="btnModoCarro" onclick="setModo('CARRO')">🚗 Carro</button>
+      <button id="btnModoMeArm" onclick="setModo('MEARM')">🦾 MeArm</button>
+    </div>
+    <div class="ctrl-status" id="ctrlStatus">Sin modo seleccionado</div>
+
+    <!-- Carro -->
+    <div class="ctrl-panel-carro" id="ctrlPanelCarro">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px;">
+        <div></div>
+        <button class="ctrl-btn nav" data-key="UP"
+          onmousedown="pressKey('UP')" onmouseup="releaseKey('UP')"
+          ontouchstart="pressKey('UP')" ontouchend="releaseKey('UP')">▲</button>
+        <div></div>
+        <button class="ctrl-btn nav" data-key="LEFT"
+          onmousedown="pressKey('LEFT')" onmouseup="releaseKey('LEFT')"
+          ontouchstart="pressKey('LEFT')" ontouchend="releaseKey('LEFT')">◀</button>
+        <button class="ctrl-btn stop-btn"
+          onmousedown="pressStop()" onmouseup="releaseStop()">■</button>
+        <button class="ctrl-btn nav" data-key="RIGHT"
+          onmousedown="pressKey('RIGHT')" onmouseup="releaseKey('RIGHT')"
+          ontouchstart="pressKey('RIGHT')" ontouchend="releaseKey('RIGHT')">▶</button>
+        <div></div>
+        <button class="ctrl-btn nav" data-key="DOWN"
+          onmousedown="pressKey('DOWN')" onmouseup="releaseKey('DOWN')"
+          ontouchstart="pressKey('DOWN')" ontouchend="releaseKey('DOWN')">▼</button>
+        <div></div>
+      </div>
+      <hr>
+      <div style="font-size:.72rem;color:var(--muted);margin:4px 0;">Izq ← · Recto · → Der &nbsp;|&nbsp; Radio: 5 / 10 / 15 dm</div>
+      <div class="ctrl-grid ctrl-grid-carro">
+        <button class="ctrl-btn" onclick="sendKey('1')">1<br><span style="font-size:.65rem">Izq 5dm</span></button>
+        <button class="ctrl-btn" onclick="sendKey('2')">2<br><span style="font-size:.65rem">Recto 5</span></button>
+        <button class="ctrl-btn" onclick="sendKey('3')">3<br><span style="font-size:.65rem">Der 5dm</span></button>
+        <button class="ctrl-btn" onclick="sendKey('4')">4<br><span style="font-size:.65rem">Izq 10dm</span></button>
+        <button class="ctrl-btn" onclick="sendKey('5')">5<br><span style="font-size:.65rem">Recto 10</span></button>
+        <button class="ctrl-btn" onclick="sendKey('6')">6<br><span style="font-size:.65rem">Der 10dm</span></button>
+        <button class="ctrl-btn" onclick="sendKey('7')">7<br><span style="font-size:.65rem">Izq 15dm</span></button>
+        <button class="ctrl-btn" onclick="sendKey('8')">8<br><span style="font-size:.65rem">Recto 15</span></button>
+        <button class="ctrl-btn" onclick="sendKey('9')">9<br><span style="font-size:.65rem">Der 15dm</span></button>
+      </div>
+    </div>
+
+    <!-- MeArm -->
+    <div class="ctrl-panel-mearm" id="ctrlPanelMeArm">
+      <!-- Direccional: base / hombro / home -->
+      <div style="font-size:.7rem;color:var(--muted);font-weight:700;letter-spacing:.08em;margin-bottom:6px;">CONTROL BRAZO</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
+        <div></div>
+        <button class="ctrl-btn mearm-btn" onclick="armCmd('DOWN')"  title="Hombro ▲ (sube el brazo real)">💪▲</button>
+        <div></div>
+        <button class="ctrl-btn mearm-btn" onclick="armCmd('LEFT')"  title="Base ◀">🔄◀</button>
+        <button class="ctrl-btn" onclick="armCmd('HOME')" style="background:#30363d;" title="Home">⌂</button>
+        <button class="ctrl-btn mearm-btn" onclick="armCmd('RIGHT')" title="Base ▶">🔄▶</button>
+        <div></div>
+        <button class="ctrl-btn mearm-btn" onclick="armCmd('UP')"    title="Hombro ▼ (baja el brazo real)">💪▼</button>
+        <div></div>
+      </div>
+      <!-- Codo + Saludar -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <button class="ctrl-btn mearm-btn" onclick="armCmd('CODO_UP')"   style="flex:1;min-width:90px;">🦾▲ Codo</button>
+        <button class="ctrl-btn mearm-btn" onclick="armCmd('CODO_DOWN')" style="flex:1;min-width:90px;">🦾▼ Codo</button>
+        <button class="ctrl-btn" onclick="armCmd('WAVE')"
+          style="flex:1;min-width:90px;background:#00e5ff22;border-color:#00e5ff;color:#00e5ff;">👋 Saludar</button>
+      </div>
+      <div style="font-size:.66rem;color:var(--muted);margin-top:6px;">🔧 Probador de servos (barrido centro→0°→180°→centro):</div>
+      <div class="ctrl-row" style="display:flex;gap:6px;margin-top:3px;">
+        <button class="ctrl-btn" onclick="armTest('base')"   style="flex:1;min-width:70px;background:#30363d;">⚙ Base</button>
+        <button class="ctrl-btn" onclick="armTest('hombro')" style="flex:1;min-width:70px;background:#30363d;">⚙ Hombro</button>
+        <button class="ctrl-btn" onclick="armTest('codo')"   style="flex:1;min-width:70px;background:#30363d;">⚙ Codo</button>
+      </div>
+    </div>
+
+    <div class="ctrl-kbd-hint">
+      ⌨ <b>*</b>=Carro &nbsp;·&nbsp; <b>#</b>=MeArm &nbsp;·&nbsp;
+      Flechas=nav &nbsp;·&nbsp; 1-9=movimientos &nbsp;·&nbsp; Espacio=stop
+    </div>
+  </section>
+
+  <script>
+  let modoActual = null;
+
+  function _cmdTopic() { return bus.prefix + "/control/cmd"; }
+  function _pubCmd(data) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      addLog("control", "⚠ WS no conectado"); return;
+    }
+    bus.pub(_cmdTopic(), data);
+  }
+
+  function setModo(modo) {
+    modoActual = modo;
+    document.getElementById("ctrlStatus").textContent =
+      `Modo activo: ${modo === 'CARRO' ? '🚗 Carro' : '🦾 MeArm'}`;
+    document.getElementById("btnModoCarro").className =
+      modo === 'CARRO' ? 'active-carro' : '';
+    document.getElementById("btnModoMeArm").className =
+      modo === 'MEARM' ? 'active-mearm' : '';
+    document.getElementById("ctrlPanelCarro").style.display =
+      modo === 'CARRO' ? 'block' : 'none';
+    document.getElementById("ctrlPanelMeArm").style.display =
+      modo === 'MEARM' ? 'block' : 'none';
+    _pubCmd({ action: "SET_MODE", mode: modo });
+  }
+
+  function sendKey(key) { _pubCmd({ action:"KEY", key }); addLog("control", `KEY → ${key}`); }
+  // Comandos del MeArm (mismo protocolo que tenía el gemelo del brazo)
+  function armCmd(key) { _pubCmd({ action:"ARM", key }); addLog("control", `ARM → ${key}`); }
+  window.armCmd = armCmd;
+  function armTest(servo){ _pubCmd({ action:"ARM", key:"TEST", servo }); addLog("control", `ARM TEST → ${servo} (barrido)`); }
+  window.armTest = armTest;
+  function pressKey(key) {
+    const b = document.querySelector(`.ctrl-btn[data-key="${key}"]`);
+    if (b) b.classList.add("pressed");
+    sendKey(key);
+  }
+  function releaseKey(key) {
+    const b = document.querySelector(`.ctrl-btn[data-key="${key}"]`);
+    if (b) b.classList.remove("pressed");
+  }
+  function pressStop()   { _pubCmd({ action:"STOP" }); addLog("control","STOP"); }
+  function releaseStop() {}
+
+  document.addEventListener("keydown", (e) => {
+    if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key === ' ') { e.preventDefault(); pressStop(); return; }
+    if (e.key === '*')  { setModo('CARRO'); return; }
+    if (e.key === '#')  { setModo('MEARM'); return; }
+    const km = {'ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT',
+                 '1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9'};
+    const mk = km[e.key];
+    if (mk && !e.repeat) pressKey(mk);
+  });
+  document.addEventListener("keyup", (e) => {
+    if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    const km = {'ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT'};
+    if (km[e.key]) releaseKey(km[e.key]);
+  });
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: RETO AUTÓNOMO (Coreografía)                    -->
+  <!-- Secuenciador frontend con el protocolo real del Pico  -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-choreo">
+    <h3>Reto Autónomo <span>Coreografía · cartón</span></h3>
+    <div style="font-size:.72rem;color:var(--muted);">
+      Ejecuta la secuencia del reto con los comandos reales del robot
+      (KEY/STOP del carro · ARM incremental del brazo). El gemelo 3D la visualiza.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+      <button class="primary" id="btnChoreoStart" style="flex:1;min-width:130px;">▶ Iniciar reto</button>
+      <button id="btnChoreoAbort" class="stop-btn" disabled style="flex:1;min-width:110px;background:#2d1515;border-color:#7f2020;color:#ef4444;">⏹ Abortar</button>
+    </div>
+    <button id="btnChoreoSearch" class="topic-btn" style="width:auto;padding:4px 12px;margin-top:4px;">📡 Radar (girar continuo hasta detectar)</button>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+      <input type="checkbox" id="choreoUseDist" checked style="width:auto;">
+      <label for="choreoUseDist" style="font-size:.72rem;">Aproximar con sensor VL53L0X (lazo cerrado)</label>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+      <input type="checkbox" id="choreoTriangle" style="width:auto;">
+      <label for="choreoTriangle" style="font-size:.72rem;color:var(--accent);">🧭 Rodear hasta la cara frontal (órbita por triángulo · opcional)</label>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+      <input type="checkbox" id="choreoAuto" style="width:auto;">
+      <label for="choreoAuto" style="font-size:.72rem;color:var(--accent);">🤖 Auto: iniciar el reto solo al detectar los 3 colores</label>
+    </div>
+    <div class="volt-display" style="gap:4px;">
+      <span class="volt-label">Estado</span>
+      <div style="font-family:var(--mono);font-size:1rem;color:var(--accent);" id="choreoStatus">En espera</div>
+      <div style="font-family:var(--mono);font-size:.78rem;color:var(--muted);" id="choreoStep">—</div>
+    </div>
+    <div style="font-size:.65rem;color:var(--muted);">
+      ⚠ Ángulos del brazo y tiempos del carro son <b>parámetros calibrables</b> (constantes
+      <code>POSE</code> y <code>STEP_T</code> al inicio del script). Ajústalos contra la cancha real.
+    </div>
+  </section>
+
+  <script>
+  // ════════════════════════════════════════════════════════════
+  // COREOGRAFÍA DEL RETO — secuenciador en el frontend
+  // Usa el MISMO protocolo que el firmware (main.py):
+  //   Carro: {action:"KEY", key:"1-9/UP/DOWN/LEFT/RIGHT"} y {action:"STOP"}
+  //   Brazo: {action:"ARM", key:"UP/DOWN/LEFT/RIGHT/CODO_UP/CODO_DOWN/HOME"} (±15°)
+  // El brazo es INCREMENTAL: para una pose objetivo se envían varios pasos de 15°.
+  // ════════════════════════════════════════════════════════════
+  (function(){
+    // ── Poses objetivo del brazo (múltiplos de 15° desde HOME 90/90/90) ──
+    //    AJUSTAR a la geometría real de la horquilla / bandeja.
+    // ── Poses objetivo del brazo (múltiplos de 15° desde HOME 90/90/90) ──
+    //    OJO: en esta mecánica MAYOR ángulo de hombro = brazo ABAJO
+    //    (comando DOWN/−15° sube el brazo real). AJUSTAR contra la bandeja real.
+    const POSE = {
+      HOME:       { base:90, hombro:90,  codo:90 },
+      APPROACH:   { base:90, hombro:75,  codo:75 }, // brazo arriba (hombro bajo) para acercarse sin chocar
+      FORK_UNDER: { base:90, hombro:180, codo:0  }, // BAJADA AL PISO (medido en HUD): Base90 Hombro180 Codo0
+      LIFT:       { base:90, hombro:60,  codo:60 }, // levantar la bandeja (hombro bajo)
+    };
+
+    // ── Tiempos (derivados del firmware: TIEMPO_POR_DM=0.4, ANCHO=1.5) ──
+    const T_DM = 0.4, ANCHO = 1.5;
+    const tRecto = dm => dm * T_DM * 1000;                       // ms para 'recto N'
+    const tGiro  = R  => (Math.PI/2) * (R + ANCHO/2) * T_DM*1000; // ms arco 90°
+    const STEP_T = {
+      armGap:   320,   // ms entre pasos de 15° del brazo (normal)
+      armGapSlow: 750, // ms entre pasos de 15° en la bajada lenta (da tiempo a la interpolación del firmware)
+      nudge:    500,   // ms del UP/DOWN (adelante/atrás 0.5 s)
+      settle:   500,   // ms de asentamiento tras una acción
+      pulseRight: 350, // ms de pulso de giro derecha (truncado con STOP) → giro fino
+      pulseLeft:  350, // ms de pulso de giro izquierda para reencuadrar
+      approachTimeout: 7000,
+      approachStopCm:  14, // PARAR a 14 cm del cartón (límite físico medido — el único stop)
+      approachMaxNudges: 8,  // sin sensor de distancia: máx avances antes de parar
+      // ── Freno visual por tamaño aparente (separación rojo↔amarillo en píxeles) ──
+      //   sep = FOCAL_K / dist_cm  (con K=200):
+      //     ~20 cm → sep ≈ 10 px  → zona lenta (nudge recortado a la mitad)
+      //     ~14 cm → sep ≈ 14 px  → PARAR (límite físico medido)
+      //   Para recalibrar: pon el carro a 14 cm, lee "sep" en el panel de color
+      //   y actualiza approachStopSepPx con ese valor.
+      approachSlowSepPx:  10,  // sep ≥ esto → modo lento (~20 cm)
+      approachStopSepPx:  14,  // sep ≥ esto → PARAR (~14 cm, límite físico)
+      zigPulse:        180,  // ms del toque de zigzag al encuadrar (corto = correcciones finas)
+      // ── Radar: GIRO ÚNICO en un eje (gira, frena, espera imágenes, lee) ──
+      radarPulse:      220,   // ms de giro por paso (pasos cortos = no se pasa de largo)
+      radarFrames:     3,     // frames NUEVOS a esperar parado (más frescos = más seguro)
+      radarSettle:     500,   // ms de delay EXTRA tras frenar antes de leer (la cámara tarda en mandar imágenes)
+      radarTimeout:    60000, // ms: tope de seguridad
+      radarDir:        1,     // sentido del giro único (+1 / -1)
+      // ── Centrado: apuntar a los palitos antes de avanzar ──
+      centerTolCol:    4,     // columnas de tolerancia (de 40) para darlo por centrado
+      centerPulse:     250,   // ms de pulso de giro fino al centrar
+      centerMaxTries:  14,    // intentos máx de centrado
+      centerInvert:    true,  // true si la cámara va con Flip H (imagen espejada). Cámbialo si gira al revés.
+      autoStableCount: 3,     // lecturas seguidas con los 3 detectados para auto-disparar (anti-parpadeo)
+      // ── Llegada FRONTAL (paralaje del verde, que va 2.5 cm detrás del par rojo-amarillo) ──
+      frontalTol:      3,     // columnas: |verde - medio(rojo,amarillo)| permitido para considerar frontal
+      frontalPulse:    200,   // ms del paso de órbita al corregir la diagonal
+      frontalInvert:   false, // invierte el sentido de la órbita si corrige al lado equivocado
+      // ── Localización por triángulo (orbitar hasta la cara frontal) ──
+      triFrontOrder:   "AMARILLO-VERDE-ROJO", // orden izq→der visto DE FRENTE (calíbralo mirándolo en el dashboard)
+      triOrbitDir:     "RIGHT", // dirección en que rodea el cartón buscando el frente
+      triOrbitPulse:   260,     // ms del arco por paso de órbita
+      triTimeout:      45000,   // ms tope para encontrar la cara frontal
+    };
+
+    // ── Estado ──────────────────────────────────────────────────────
+    let running = false, abort = false;
+    const armPose = { base:90, hombro:90, codo:90 };
+    let lastMM = null;
+    bus.sub_pre("sensors/distance", (t,d) => { if (typeof d.mm === "number") lastMM = d.mm; });
+
+    const elStatus = document.getElementById("choreoStatus");
+    const elStep   = document.getElementById("choreoStep");
+    const btnStart = document.getElementById("btnChoreoStart");
+    const btnAbort = document.getElementById("btnChoreoAbort");
+
+    const setStatus = txt => { elStatus.textContent = txt; };
+    const setStep   = txt => { elStep.textContent = txt; addLog("choreo", txt); };
+
+    // ── Utilidades de tiempo con aborto cooperativo ─────────────────
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    async function wait(ms){ const t0=Date.now(); while(Date.now()-t0<ms){ if(abort) throw "ABORT"; await sleep(30); } }
+
+    // ── Comandos (van al robot vía WS y al bus local → gemelo) ──────
+    const carKey  = k => bus.pub_pre("control/cmd", { action:"KEY",  key:k });
+    const carStop = () => bus.pub_pre("control/cmd", { action:"STOP" });
+    const armKey  = (k, slow=false, hold=false) => bus.pub_pre("control/cmd", { action:"ARM",  key:k, slow, hold });
+
+    // Refleja la pose del brazo en el gemelo 3D de inmediato (local).
+    // Si el robot está conectado, además ecoa la real por sensors/arm.
+    function mirrorArm(){
+      bus.publish(bus.prefix + "/sensors/arm",
+                  { base:armPose.base, hombro:armPose.hombro, codo:armPose.codo, robot:"robot07" });
+    }
+
+    // Lleva el brazo a una pose objetivo mandando pasos de 15° (incremental)
+    // slow=true → movimiento lento y silencioso (interpola más despacio)
+    // hold=true → el servo NO se suelta al llegar (para SOSTENER la bandeja sin que se caiga)
+    async function gotoArm(target, label, slow=false, hold=false){
+      setStep(label || "Brazo → pose");
+      const gap = slow ? STEP_T.armGapSlow : STEP_T.armGap;
+      const axes = [
+        ["hombro", "UP",      "DOWN"],
+        ["codo",   "CODO_UP", "CODO_DOWN"],
+        ["base",   "LEFT",    "RIGHT"],   // firmware: LEFT=base+15, RIGHT=base-15
+      ];
+      for (const [axis, kPos, kNeg] of axes){
+        let steps = Math.round((target[axis] - armPose[axis]) / 15);
+        const key = steps >= 0 ? kPos : kNeg;
+        steps = Math.abs(steps);
+        for (let i=0; i<steps; i++){
+          armKey(key, slow, hold);
+          armPose[axis] += (key === kPos ? 15 : -15);
+          mirrorArm();
+          await wait(gap);
+        }
+      }
+    }
+    async function armHome(){
+      setStep("Brazo → HOME");
+      armKey("HOME");
+      armPose.base = 90; armPose.hombro = 90; armPose.codo = 90;
+      mirrorArm();
+      await wait(STEP_T.settle);
+    }
+
+    // Mueve VARIOS ejes del brazo EN SIMULTÁNEO (intercalando pasos de cada eje en
+    // cada iteración del loop, en lugar de hacerlos uno tras otro).
+    // target: objeto con sólo los ejes que quieres mover, p.ej. { hombro:170, codo:10 }
+    async function gotoArmSimult(target, label, slow=false, hold=false){
+      setStep(label || "Brazo → pose simultánea");
+      const gap = slow ? STEP_T.armGapSlow : STEP_T.armGap;
+      const axisMap = {
+        hombro: { kPos:"UP",      kNeg:"DOWN"      },
+        codo:   { kPos:"CODO_UP", kNeg:"CODO_DOWN" },
+        base:   { kPos:"LEFT",    kNeg:"RIGHT"      },
+      };
+      // Calcular pasos pendientes para cada eje involucrado
+      const pending = {};
+      for (const ax of Object.keys(target)){
+        const snap = Math.round(target[ax] / 15) * 15;
+        const steps = Math.round((snap - armPose[ax]) / 15);
+        if (steps !== 0) pending[ax] = steps;
+      }
+      // Iterar: en cada tick enviamos UN paso por cada eje que aún tenga pasos
+      while (!abort && Object.keys(pending).length > 0){
+        for (const ax of Object.keys(pending)){
+          if (abort) break;
+          const steps = pending[ax];
+          const { kPos, kNeg } = axisMap[ax];
+          const key = steps > 0 ? kPos : kNeg;
+          armKey(key, slow, hold);
+          armPose[ax] += (key === kPos ? 15 : -15);
+          pending[ax] -= Math.sign(steps);
+          if (pending[ax] === 0) delete pending[ax];
+        }
+        mirrorArm();
+        await wait(gap);
+      }
+    }
+
+    // Avanzar (UP = 0.5 s) y esperar su auto-stop
+    async function nudgeFwd(){ carKey("UP"); await wait(STEP_T.nudge + 150); }
+    async function nudgeBack(){ carKey("DOWN"); await wait(STEP_T.nudge + 150); }
+
+    // Pulso de giro truncado con STOP → giro fino (no los 90° completos)
+    async function turnPulse(dir, ms){
+      carKey(dir);            // 'RIGHT' o 'LEFT' (arrancan arco de 90°)
+      await wait(ms);
+      carStop();              // truncamos → giro pequeño
+      await wait(STEP_T.settle);
+    }
+
+    // Aproximación en ZIGZAG. Una vez vistos los 3, NO orbita ni gira para un lado:
+    // hace pequeñas correcciones alternas (zigzag) para encuadrar el área de los palitos
+    // y avanza, deteniéndose cuando los palitos ya llenan suficiente el encuadre (freno visual)
+    // o cuando el VL53L0X reporta distancia prudente (si está activo).
+    //
+    // FRENO VISUAL (siempre activo, independiente del VL53L0X):
+    //   - sep = separación en px entre rojo y amarillo; crece al acercarse.
+    //   - approachStopSepPx  → PARAR: palitos ya suficientemente grandes en cuadro.
+    //   - approachSlowSepPx  → MODO LENTO: recorta el nudge a la mitad para frenar suave.
+    //   Calibrar: poner el carro a la distancia deseada de parada, leer "sep" en el
+    //   panel de detección y poner ese valor en approachStopSepPx.
+    async function approach(){
+      const useDist = document.getElementById("choreoUseDist").checked;
+      const W = (window._detection && window._detection.w) || 40;
+      const t0 = Date.now();
+      let fwd = 0;
+      let lastKnownSep = null;   // última sep válida vista; evita que un parpadeo omita el freno
+      setStep("Aproximación en zigzag hacia los palitos");
+      while(!abort){
+        // ── 1) Freno visual — tres zonas ─────────────────────────────────────
+        //      SLOW ZONE (~20 cm): sigue avanzando pero con nudge recortado.
+        //      STOP  (~14 cm): para. Es el único límite físico medido.
+        const dVis = window._detection;
+        const curSep = (dVis && dVis.sep != null) ? dVis.sep : lastKnownSep;
+        if (curSep != null) lastKnownSep = curSep;
+
+        if (curSep != null && curSep >= STEP_T.approachStopSepPx){
+          carStop();
+          setStep(`✅ Parado a ~14 cm: sep=${curSep.toFixed(1)} px`);
+          break;
+        }
+
+        // ── 2) Freno por VL53L0X (si está activo) ───────────────────────────
+        if (useDist && lastMM != null && lastMM <= STEP_T.approachStopCm*10){
+          carStop();
+          setStep(`✅ Parado a ~${Math.round(lastMM/10)} cm (VL53L0X)`); break;
+        }
+
+        // ── 3) Tope de avances sin sensor ────────────────────────────────────
+        if (!useDist && fwd >= STEP_T.approachMaxNudges) break;
+
+        // ── 4) Timeout de seguridad ───────────────────────────────────────────
+        if (Date.now()-t0 > STEP_T.approachTimeout){ setStep("Aproximación: timeout"); break; }
+
+        const d = window._detection;
+        if (!d || !d.allFound || d.redCol==null || d.yellowCol==null){
+          elStep.textContent = "Palitos perdidos — reescaneando";
+          const ok = await searchMarkers();
+          if (!ok) break;
+          continue;
+        }
+
+        // ── 5) Corrección de encuadre por zigzag ─────────────────────────────
+        const mid = (d.redCol + d.yellowCol) / 2;   // medio del par frontal rojo-amarillo
+        const err = mid - W/2;                        // descentrado en columnas
+        if (Math.abs(err) > STEP_T.centerTolCol){
+          const right = STEP_T.centerInvert ? (err < 0) : (err > 0);
+          elStep.textContent = `Encuadrando (zigzag)… ${err.toFixed(0)} col`;
+          await turnPulse(right ? "RIGHT" : "LEFT", STEP_T.zigPulse);
+          await wait(STEP_T.settle);
+          continue;
+        }
+
+        // ── 6) Avanzar: lento si ya estamos en zona de frenada visual ────────
+        const enZonaLenta = (curSep != null && curSep >= STEP_T.approachSlowSepPx);
+        const nudgeMs = enZonaLenta ? Math.round(STEP_T.nudge / 2) : STEP_T.nudge;
+        const distTxt = useDist && lastMM != null ? ` (${Math.round(lastMM/10)} cm)` : '';
+        const sepTxt  = curSep != null ? ` sep=${curSep.toFixed(1)}px` : '';
+        elStep.textContent = `Avanzando${enZonaLenta?' LENTO':''}${distTxt}${sepTxt}`;
+
+        if (enZonaLenta){
+          // Nudge recortado manualmente: arranca y para antes
+          carKey("UP");
+          await wait(nudgeMs);
+          carStop();
+          await wait(STEP_T.settle);
+        } else {
+          await nudgeFwd();
+        }
+        fwd++;
+      }
+      carStop();
+      await wait(STEP_T.settle);
+    }
+
+    // Espera a que lleguen `n` frames NUEVOS (timestamp que avanza) → descarta los movidos.
+    async function waitFreshFrames(n, timeoutMs=1800){
+      let seen = 0, lastT = (window._detection && window._detection.t) || 0;
+      const t0 = Date.now();
+      while (seen < n && !abort){
+        await wait(40);
+        const d = window._detection;
+        if (d && d.t !== lastT){ lastT = d.t; seen++; }
+        if (Date.now()-t0 > timeoutMs) break;
+      }
+      return window._detection;
+    }
+
+    // Orden de colores izq→der actual (p.ej. "AMARILLO-VERDE-ROJO")
+    function orderStr(d){
+      const t=[['ROJO',d.redCol],['AMARILLO',d.yellowCol],['VERDE',d.greenCol]]
+        .filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]);
+      return t.length===3 ? t.map(x=>x[0]).join('-') : null;
+    }
+
+    // Un "paso de órbita": arco alrededor del cartón + re-centra el conjunto.
+    async function orbitStep(dir){
+      await turnPulse(dir, STEP_T.triOrbitPulse);   // arco (rota + traslada)
+      await nudgeFwd();                              // avanza en el arco → rodea el cartón
+      await wait(STEP_T.settle);
+      // re-centrar rumbo sobre el medio de la base (rojo-amarillo)
+      const W=(window._detection&&window._detection.w)||40;
+      for(let k=0;k<3 && !abort;k++){
+        const d=window._detection; if(!d||!d.allFound||d.redCol==null||d.yellowCol==null) break;
+        const mid=(d.redCol+d.yellowCol)/2, err=mid-W/2;
+        if(Math.abs(err)<=STEP_T.centerTolCol) break;
+        const right=STEP_T.centerInvert?(err<0):(err>0);
+        await turnPulse(right?"RIGHT":"LEFT", STEP_T.centerPulse);
+        await wait(STEP_T.settle);
+      }
+    }
+
+    // LOCALIZACIÓN: orbita en una dirección hasta ver la cara FRONTAL del triángulo.
+    // "Frontal" = el orden de colores coincide con STEP_T.triFrontOrder (calibrable mirándolo).
+    async function seekFront(){
+      setStatus("Buscando la cara frontal del cartón");
+      const target = STEP_T.triFrontOrder;
+      const t0=Date.now();
+      while(!abort){
+        if(Date.now()-t0 > STEP_T.triTimeout){ carStop(); setStep("Localización: timeout"); return false; }
+        const d=window._detection;
+        if(!d||!d.allFound||d.redCol==null||d.yellowCol==null||d.greenCol==null){
+          const ok=await searchMarkers(); if(!ok) return false; continue;
+        }
+        const order=orderStr(d);
+        elStep.textContent=`Localizando… orden ${order} (meta ${target})`;
+        if(order===target){ setStep(`En la cara frontal ✓ (${order})`); return true; }
+        await orbitStep(STEP_T.triOrbitDir);   // no es el frente → rodear un paso
+      }
+      return false;
+    }
+    // Radar de GIRO ÚNICO en un eje (una rueda), stop-and-scan: gira un pulso, FRENA,
+    // espera frames frescos + un delay extra (la cámara tarda en mandar imágenes tras girar)
+    // y evalúa. Siempre el mismo sentido → predecible y sin salirse del camino.
+    async function searchMarkers(){
+      setStatus("0/5 · Radar: giro único");
+      addLog("choreo", "Radar iniciado — giro único en un eje");
+      const t0 = Date.now();
+      let d = window._detection;
+      if (d && d.allFound){ setStep("Los 3 palitos ya están a la vista ✓"); return true; }
+      while (!abort){
+        if (Date.now()-t0 > STEP_T.radarTimeout){ carStop(); return false; }
+        bus.pub_pre("control/cmd", { action:"RADAR", dir: STEP_T.radarDir });  // un pulso, un solo sentido
+        await wait(STEP_T.radarPulse);
+        carStop();
+        await wait(STEP_T.radarSettle);                 // delay extra: deja llegar imágenes frescas
+        d = await waitFreshFrames(STEP_T.radarFrames);  // y confirma con N frames nuevos (sin blur)
+        if (d){
+          elStep.textContent = `Radar… R ${d.red.toFixed(0)}  A ${d.yellow.toFixed(0)}  V ${d.green.toFixed(0)} %`;
+          if (d.allFound){ setStep("3 palitos detectados ✓ — radar bloqueado"); return true; }
+        }
+      }
+      carStop();
+      return false;
+    }
+
+    async function runChoreo(){
+      // 0) (lazo cerrado) Buscar los 3 palitos girando en su eje
+      await armHome();
+      const found = await searchMarkers();
+      if (!found){
+        setStatus("⚠ No se hallaron los 3 palitos");
+        setStep("Revisa cámara/iluminación o amplía la búsqueda");
+        return;
+      }
+
+      // 0.1) ── DETECCIÓN CONFIRMADA: mover hombro a 170° y codo a 10° SIMULTÁNEAMENTE ──
+      setStatus("🎯 3 colores detectados · aplicando pose inicial");
+      await gotoArmSimult({ hombro: 170, codo: 10 },
+                           "Hombro → 170° y codo → 10° (simultáneo)", false, false);
+      await wait(STEP_T.settle);
+
+      // 0.4) Localización por triángulo: rodear hasta la cara FRONTAL
+      if (document.getElementById("choreoTriangle").checked){
+        const okFront = await seekFront();
+        if (!okFront){ setStatus("⚠ No alcanzó la cara frontal"); return; }
+      }
+
+      // 0.5) Apuntar + 1) avanzar hacia los palitos (recentrado continuo dentro de approach)
+      setStatus("1/5 · Dirigiéndose hacia los palitos");
+      await gotoArm(POSE.APPROACH, "Brazo en posición de aproximación");
+      await approach();
+
+      // 2) (5%) Meter la horquilla debajo de la bandeja
+      setStatus("2/5 · Metiendo la horquilla bajo la bandeja");
+      await gotoArm(POSE.FORK_UNDER, "Bajando horquilla bajo la bandeja (lento)", true);
+      await wait(STEP_T.settle);
+
+      // 3) (5%) Levantar la bandeja
+      setStatus("3/5 · Levantando la bandeja");
+      await gotoArm(POSE.LIFT, "Levantando", false, true);   // hold: mantener servo activo sosteniendo
+      await wait(STEP_T.settle);
+
+      // 4) (5%) Llevarla 10 cm a la derecha y depositar
+      //    Maniobra fina: pulso derecha → avanzar → reencuadrar izquierda.
+      //    AJUSTAR pulseRight/pulseLeft/nudge para lograr ~10 cm reales.
+      setStatus("4/5 · Reubicando 10 cm a la derecha");
+      await turnPulse("RIGHT", STEP_T.pulseRight);
+      setStep("Avanzando a la zona destino");
+      await nudgeFwd();
+      await turnPulse("LEFT", STEP_T.pulseLeft);
+
+      setStatus("5/5 · Depositando la bandeja");
+      await gotoArm(POSE.FORK_UNDER, "Bajando para depositar (lento)", true, true); // hold: aún carga la bandeja
+      await wait(STEP_T.settle);
+      setStep("Liberando la bandeja");
+      await nudgeBack();                 // retroceder para liberar la horquilla
+      await armHome();
+
+      setStatus("✅ Reto completado");
+      setStep("Secuencia finalizada");
+    }
+
+    // ── Control de ejecución ────────────────────────────────────────
+    async function runSeq(fn){
+      if (running) return;
+      running = true; abort = false;
+      btnStart.disabled = true; btnAbort.disabled = false;
+      try {
+        await fn();
+      } catch(e){
+        if (e === "ABORT"){ setStatus("⏹ Abortado"); setStep("Detenido por el usuario"); }
+        else { setStatus("⚠ Error"); setStep(String(e)); console.error("Choreo error:", e); }
+      } finally {
+        carStop();
+        running = false;
+        btnStart.disabled = false; btnAbort.disabled = true;
+      }
+    }
+    const start = () => runSeq(runChoreo);
+    // Prueba aislada de la búsqueda (girar hasta ver los 3 palitos)
+    const searchOnly = () => runSeq(async () => {
+      const ok = await searchMarkers();
+      if (ok) setStatus("✅ 3 palitos detectados");
+      else    setStatus("⚠ No se hallaron los 3 palitos");
+    });
+    function abortRun(){
+      if (!running) return;
+      abort = true;
+      carStop();
+    }
+    btnStart.onclick = start;
+    btnAbort.onclick = abortRun;
+    document.getElementById("btnChoreoSearch").onclick = searchOnly;
+
+    // ── Auto-armado: dispara el reto SOLO al detectar los 3 colores ──
+    //   - exige detección estable (varias lecturas seguidas) para no dispararse con un parpadeo
+    //   - no re-dispara mientras los palitos sigan visibles ni durante la ejecución
+    let autoStable = 0, autoLatched = false;
+    setInterval(() => {
+      const armed = document.getElementById("choreoAuto").checked;
+      if (!armed || running){ autoStable = 0; return; }
+      const d = window._detection;
+      const found = !!(d && d.allFound);
+      if (found){
+        autoStable++;
+        if (autoStable >= STEP_T.autoStableCount && !autoLatched){
+          autoLatched = true;                 // una sola vez por aparición
+          addLog("choreo", "🤖 Auto: 3 colores detectados → iniciando reto");
+          start();
+        }
+      } else {
+        autoStable = 0; autoLatched = false;  // se re-arma cuando desaparecen y vuelven
+      }
+    }, 250);
+  })();
+  </script>
+
+
+  <!-- ===================================================== -->
+  <!-- PANEL: DETECCIÓN DE COLOR (rojo / amarillo / verde)   -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-color">
+    <h3>Detección de Color <span>3 palitos · triangulación</span></h3>
+    <canvas id="colorCamCanvas" width="40" height="30" style="width:320px;height:240px;"></canvas>
+    <div class="color-indicators">
+      <div class="color-card" id="cardRojo">
+        <div class="color-dot-big" id="dotRojo" style="background:#3a1a1a;"></div>
+        <span class="color-card-label">Rojo</span>
+        <span class="color-pct" id="pctRojo">0.0%</span>
+        <div class="color-bar-mini"><div class="color-bar-fill red" id="barRojo"></div></div>
+        <span class="color-badge" id="badgeRojo">NO</span>
+      </div>
+      <div class="color-card" id="cardAmarillo">
+        <div class="color-dot-big" id="dotAmarillo" style="background:#2a1a00;"></div>
+        <span class="color-card-label">Amarillo</span>
+        <span class="color-pct" id="pctAmarillo">0.0%</span>
+        <div class="color-bar-mini"><div class="color-bar-fill" id="barAmarillo" style="background:#eab308;"></div></div>
+        <span class="color-badge" id="badgeAmarillo">NO</span>
+      </div>
+      <div class="color-card" id="cardVerde">
+        <div class="color-dot-big" id="dotVerde" style="background:#0a2a0a;"></div>
+        <span class="color-card-label">Verde</span>
+        <span class="color-pct" id="pctVerde">0.0%</span>
+        <div class="color-bar-mini"><div class="color-bar-fill" id="barVerde" style="background:#22c55e;"></div></div>
+        <span class="color-badge" id="badgeVerde">NO</span>
+      </div>
+    </div>
+    <!-- Posición -->
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-top:8px;">
+      <div style="font-size:.7rem;color:var(--muted);font-weight:700;letter-spacing:.08em;margin-bottom:6px;">POSICIÓN (izq -20 · centro 0 · der +19)</div>
+      <div style="position:relative;height:20px;background:var(--border);border-radius:4px;margin-bottom:6px;">
+        <div style="position:absolute;left:25%;top:0;height:100%;width:1px;background:#fff2;"></div>
+        <div style="position:absolute;left:50%;top:0;height:100%;width:1px;background:#fff4;"></div>
+        <div style="position:absolute;left:75%;top:0;height:100%;width:1px;background:#fff2;"></div>
+        <div id="mRojo"     style="position:absolute;top:-2px;height:24px;width:3px;background:#ef4444;border-radius:2px;transition:left .12s;display:none;"></div>
+        <div id="mAmarillo" style="position:absolute;top:-2px;height:24px;width:3px;background:#eab308;border-radius:2px;transition:left .12s;display:none;"></div>
+        <div id="mVerde"    style="position:absolute;top:-2px;height:24px;width:3px;background:#22c55e;border-radius:2px;transition:left .12s;display:none;"></div>
+      </div>
+      <div style="display:flex;gap:12px;font-family:var(--mono);font-size:.78rem;flex-wrap:wrap;">
+        <span>🔴 col <b id="colRojo"     style="color:#ef4444;">—</b></span>
+        <span>🟡 col <b id="colAmarillo" style="color:#eab308;">—</b></span>
+        <span>🟢 col <b id="colVerde"    style="color:#22c55e;">—</b></span>
+        <span style="color:var(--muted);">sep <b id="colDist" style="color:var(--text);">—</b> col</span>
+      </div>
+    </div>
+    <!-- Distancia estimada -->
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-top:8px;">
+      <div style="font-size:.7rem;color:var(--muted);font-weight:700;letter-spacing:.08em;margin-bottom:6px;">DISTANCIA ESTIMADA (rojo↔amarillo = 5cm)</div>
+      <div style="font-family:var(--mono);font-size:1.6rem;font-weight:700;color:var(--accent);">
+        <span id="distEst">—</span> <span style="font-size:.9rem;color:var(--muted);">cm</span>
+      </div>
+      <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:.7rem;color:var(--muted);">K focal:</span>
+        <input id="focalKInput" type="number" value="200" min="10" max="2000" step="1"
+          style="width:70px;background:#0d1117;border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-family:var(--mono);font-size:.8rem;">
+        <button onclick="calibrar()" class="topic-btn" style="padding:3px 10px;font-size:.75rem;">Calibrar @ 20cm</button>
+        <span id="calibMsg" style="font-size:.7rem;color:var(--ok);"></span>
+      </div>
+    </div>
+    <span id="colorTs">Sin datos</span>
+  </section>
+
+  <script>
+  function calibrar() {
+    if (_lastSepFrontal && _lastSepFrontal>1) {
+      FOCAL_K = _lastSepFrontal*20;
+      document.getElementById("focalKInput").value=Math.round(FOCAL_K);
+      document.getElementById("calibMsg").textContent=`K=${Math.round(FOCAL_K)} (sep=${Math.round(_lastSepFrontal)}px@20cm)`;
+    } else { document.getElementById("calibMsg").textContent="Sin detección frontal"; }
+  }
+  document.getElementById("focalKInput").addEventListener("change",function(){ FOCAL_K=parseFloat(this.value)||200; });
+
+  function updateColorPanel(rPct, yPct, gPct, rCol, yCol, gCol, dist, imgW) {
+    const dR=rPct>=COLOR_DETECT_PCT, dY=yPct>=COLOR_DETECT_PCT, dG=gPct>=COLOR_DETECT_PCT;
+    const w=imgW||40;
+    const upCard=(id,pct,det,col,detCls)=>{
+      document.getElementById("pct"+id).textContent=pct.toFixed(1)+"%";
+      document.getElementById("bar"+id).style.width=Math.min(pct*5,100)+"%";
+      document.getElementById("dot"+id).style.background=det?col:"#1a1a1a";
+      document.getElementById("badge"+id).textContent=det?"SÍ":"NO";
+      document.getElementById("badge"+id).style.background=det?col:"";
+      document.getElementById("card"+id).style.borderColor=det?col:"";
+      document.getElementById("card"+id).style.boxShadow=det?`0 0 14px ${col}55`:"";
+    };
+    upCard("Rojo",    rPct, dR, "#ef4444");
+    upCard("Amarillo",yPct, dY, "#eab308");
+    upCard("Verde",   gPct, dG, "#22c55e");
+
+    const upMarker=(id,cen,col)=>{
+      const m=document.getElementById("m"+id);
+      if(cen!=null){
+        m.style.display="block"; m.style.left=(cen/(w-1)*100).toFixed(1)+"%";
+        const centered = Math.round(cen - w/2);
+        document.getElementById("col"+id).textContent = (centered>0?"+":"")+centered;
+      } else { m.style.display="none"; document.getElementById("col"+id).textContent="—"; }
+    };
+    upMarker("Rojo",rCol,"#ef4444"); upMarker("Amarillo",yCol,"#eab308"); upMarker("Verde",gCol,"#22c55e");
+    const sep=(rCol!=null&&yCol!=null)?Math.abs(yCol-rCol):null;
+    document.getElementById("colDist").textContent=sep!=null?Math.round(sep):"—";
+    document.getElementById("distEst").textContent=dist!=null?dist.toFixed(1):"—";
+    document.getElementById("colorTs").textContent=`Actualizado: ${new Date().toLocaleTimeString()}`;
+  }
+  </script>
+
+  <!-- ===================================================== -->
+  <!-- PANEL: GEMELO 3D UNIFICADO (Carro + MeArm calibrado)  -->
+  <!-- Base Deepseek (carro) + MeArm3D cinemático de PubSub  -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-unified-twin">
+    <h3>Gemelo Digital 3D <span>Unificado · Carro + MeArm</span></h3>
+    <div id="unifiedTwin3d" style="width:100%;height:320px;border-radius:8px;background:#0a0e14;cursor:grab;"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-family:var(--mono);font-size:.75rem;color:var(--muted);">
+      <span>🔄 Base: <b id="uArmBase">90</b>°</span>
+      <span>💪 Hombro: <b id="uArmHombro">90</b>°</span>
+      <span>🦾 Codo: <b id="uArmCodo">180</b>°</span>
+      <span>⚙️ <b id="uMotor">Detenido</b></span>
+    </div>
+    <div style="font-size:.65rem;color:var(--muted);margin-top:4px;">
+      🖱️ Arrastra para rotar · Scroll para zoom · El brazo va montado sobre el carro
+    </div>
+  </section>
+
+  <!-- Three.js gemelos 3D -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  // ── Modelo cinemático MeArm (calibrado, del profesor) ──────────
+  const meArmModel = {
+    "cte": { "beta1":180,"beta2":90,"beta3":90,"num_servos":3,
+             "PWM_min":5,"PWM_max":10,
+             "alpha0_min":-90,"alpha1_min":0,"alpha2_min":-90 },
+    "var": { "alpha0":0,"alpha1":90,"alpha2":180 },
+    "li": {
+      "A":{"nodes":["a","b"],"l":0.4,"w":0.1,"p":0.05},
+      "B":{"nodes":["a","d"],"l":0.8,"w":0.1,"p":0.05},
+      "C":{"nodes":["d","c"],"l":0.4,"w":0.1,"p":0.05},
+      "D":{"nodes":["c","b"],"l":0.8,"w":0.1,"p":0.05},
+      "E":{"nodes":["d","f"],"l":0.35,"w":0.1,"p":0.05},
+      "F":{"nodes":["f","e"],"l":0.8,"w":0.1,"p":0.05},
+      "G":{"nodes":["a","e"],"l":0.35,"w":0.1,"p":0.05},
+      "H":{"nodes":["c","g"],"l":0.45,"w":0.1,"p":0.05},
+      "I":{"nodes":["d","g"],"l":0.2,"w":0.1,"p":0.05},
+      "J":{"nodes":["d","i"],"l":0.8,"w":0.1,"p":0.05},
+      "K":{"nodes":["i","h"],"l":0.2,"w":0.1,"p":0.05},
+      "L":{"nodes":["g","h"],"l":0.8,"w":0.1,"p":0.05},
+      "M":{"nodes":["i","j"],"l":0.25,"w":0.1,"p":0.05}
+    },
+    "jo":{
+      "a":{"transforms":[{"parent":null}]},
+      "b":{"transforms":[{"parent":"a"},{"Rz":"@cte.beta1"},{"T":"@li.A"}]},
+      "d":{"transform":[{"parent":"a"},{"Rz":"@var.alpha1"},{"T":"@li.B"}]},
+      "c":{"fbl":"a,b,d,D,C"},
+      "e":{"transform":[{"parent":"a"},{"Rz":"@var.alpha2"},{"T":"@li.G"}]},
+      "f":{"fbl":"a,d,e,E,F"},
+      "g":{"transform":[{"parent":"d"},{"Rz":"@ang(c,d) + @cte.beta2"},{"T":"@li.I"}]},
+      "i":{"transform":[{"parent":"d"},{"Rz":"@ang(f,d)"},{"T":"@li.J"}]},
+      "h":{"fbl":"d,g,i,L,K"},
+      "j":{"transform":[{"parent":"i"},{"Rz":"@ang(h,i) + @cte.beta3"},{"T":"@li.M"}]}
+    }
+  };
+
+  // ── Clase MeArm del profesor (solver cinemático completo) ────
+  class MeArm3D {
+    constructor(scene, model, scale=4) {
+      this.scene=scene; this.model=model; this.scale=scale;
+      this.PWM_min=model.cte.PWM_min; this.PWM_max=model.cte.PWM_max;
+      this.numServos=Number(model.cte.num_servos);
+      this.alpha_min=[];
+      for(let i=0;i<this.numServos;i++) this.alpha_min.push(model.cte["alpha"+i+"_min"]);
+      this.context={joints:{},cte:model.cte,var:{...model.var}};
+      this.jointMeshes={}; this.linkMeshes=[];
+      this.root=new THREE.Group(); scene.add(this.root);
+      this._buildVisuals(); this.update();
+    }
+
+    setPWMs(PWMs){
+      for(let i=0;i<PWMs.length;i++){
+        if(PWMs[i]!=null)
+          this.context.var["alpha"+i]=(PWMs[i]-this.PWM_min)/(this.PWM_max-this.PWM_min)*180+this.alpha_min[i];
+      }
+      this.update();
+    }
+
+    setAngles(a0,a1,a2){
+      // a0=base, a1=hombro, a2=codo en grados (0-180 desde el Pico)
+      // Hombro y codo se invierten porque el modelo del profesor
+      // tiene el eje Z opuesto al convenio del servo físico
+      const deg2pwm = d => d/180*(this.PWM_max-this.PWM_min)+this.PWM_min;
+      this.setPWMs([
+        deg2pwm(a0),          // base — normal
+        deg2pwm(a1),          // hombro — normal
+        deg2pwm(180 - a2),    // codo — invertido
+      ]);
+    }
+
+    update(){ this._updateMechanisms(); this._updateVisuals(); }
+
+    _updateMechanisms(){
+      this.context.joints={};
+      this.context.joints.a=new THREE.Vector3(0,0,0);
+      Object.keys(this.model.jo).forEach(n=>this._solveJoint(n));
+    }
+
+    _solveJoint(name){
+      if(this.context.joints[name]) return;
+      const j=this.model.jo[name];
+      if(j.fbl){ this._solveFBL(name,j); return; }
+      const transforms=j.transforms||j.transform;
+      if(!transforms) return;
+      let parent=null,angle=0,length=0;
+      transforms.forEach(t=>{
+        if(t.parent!==undefined) { parent=t.parent; if(parent) this._solveJoint(parent); }
+        if(t.Rz) { angle=THREE.MathUtils.degToRad(this._eval(t.Rz)); }
+        if(t.T)  { length=this.model.li[t.T.replace("@li.","")].l; }
+      });
+      const P=parent?this.context.joints[parent]:new THREE.Vector3();
+      this.context.joints[name]=new THREE.Vector3(
+        P.x+length*Math.cos(angle), P.y+length*Math.sin(angle), 0
+      );
+    }
+
+    _solveFBL(name,j){
+      const [An,Bn,Dn,L2n,L3n]=j.fbl.split(",");
+      [An,Bn,Dn].forEach(n=>this._solveJoint(n));
+      const A=this.context.joints[An], B=this.context.joints[Bn], D=this.context.joints[Dn];
+      const L2=this.model.li[L2n].l, L3=this.model.li[L3n].l;
+      this.context.joints[name]=this._fbl(A,D,B,L2,L3,-1);
+    }
+
+    _fbl(A,D,B,L2,L3,elbow=1){
+      const BD=new THREE.Vector3().subVectors(D,B);
+      const d=BD.length(), ex=BD.clone().normalize();
+      const a=(L2*L2-L3*L3+d*d)/(2*d);
+      const h2=Math.max(0, L2*L2-a*a);   // clamp: nunca null aunque el ángulo no sea alcanzable
+      const P=B.clone().add(ex.clone().multiplyScalar(a));
+      const normal=new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(B,A),BD).normalize();
+      const ey=new THREE.Vector3().crossVectors(normal,ex).normalize();
+      return P.clone().add(ey.multiplyScalar(elbow*Math.sqrt(h2)));
+    }
+
+    _eval(expr){
+      const ctx=this.context;
+      expr=expr.replace(/@ang\((\w+),(\w+)\)/g,(_,a,b)=>{
+        const A=ctx.joints[a],B=ctx.joints[b];
+        if(!A||!B) return 0;
+        return Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI;
+      });
+      expr=expr.replace(/@cte\.(\w+)/g,(_,n)=>ctx.cte[n]);
+      expr=expr.replace(/@var\.(\w+)/g,(_,n)=>ctx.var[n]);
+      return Function("return "+expr)();
+    }
+
+    _buildVisuals(){
+      const S=this.scale;
+      // Articulaciones — esferas rojas
+      Object.keys(this.model.jo).forEach(name=>{
+        const m=new THREE.Mesh(
+          new THREE.SphereGeometry(0.04*S),
+          new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xff4444,emissiveIntensity:0.4})
+        );
+        this.jointMeshes[name]=m; this.root.add(m);
+      });
+      // Eslabones — cajas con colores distintos por grupo
+      const colors=[0x00bcd4,0x7c3aed,0x22c55e,0xf59e0b,0xef4444,0x06b6d4,0xa855f7,0x10b981];
+      let ci=0;
+      Object.entries(this.model.li).forEach(([key,link])=>{
+        const g=new THREE.BoxGeometry(link.l*S, link.w*S, link.p*S);
+        const m=new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+          color:colors[ci%colors.length], transparent:true, opacity:0.85, roughness:0.15
+        }));
+        ci++;
+        this.linkMeshes.push({mesh:m,link});
+        this.root.add(m);
+      });
+    }
+
+    _updateVisuals(){
+      const S=this.scale;
+      // Mover articulaciones
+      Object.entries(this.context.joints).forEach(([name,pos])=>{
+        if(this.jointMeshes[name] && pos)
+          this.jointMeshes[name].position.set(pos.x*S, pos.y*S, pos.z*S);
+      });
+      // Orientar eslabones
+      this.linkMeshes.forEach(obj=>{
+        const A=this.context.joints[obj.link.nodes[0]];
+        const B=this.context.joints[obj.link.nodes[1]];
+        if(!A||!B) return;
+        const mid=new THREE.Vector3().addVectors(A,B).multiplyScalar(0.5*S);
+        obj.mesh.position.copy(mid);
+        const dir=new THREE.Vector3().subVectors(B,A).normalize();
+        const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),dir);
+        obj.mesh.setRotationFromQuaternion(q);
+      });
+      // Rotación base (alpha0)
+      this.root.rotation.y=THREE.MathUtils.degToRad(this.context.var.alpha0);
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // GEMELO 3D UNIFICADO — Carro (base Deepseek) + MeArm3D calibrado
+  // THREE r128 global · órbita manual · datos del bus PubSub.
+  // ════════════════════════════════════════════════════════════
+  try { (function(){
+    const div = document.getElementById("unifiedTwin3d");
+
+    // ── Renderer / escena ──────────────────────────────────────────
+    const ren = new THREE.WebGLRenderer({ antialias:true });
+    ren.setClearColor(0x0a0e14, 1);
+    ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+    ren.shadowMap.enabled = true;
+    div.appendChild(ren.domElement);
+    let W = div.clientWidth || 320, H = 320;
+    ren.setSize(W, H);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0a0e14, 0.014);
+    const cam = new THREE.PerspectiveCamera(45, W/H, 0.1, 1000);
+
+    scene.add(new THREE.AmbientLight(0x404060, 1.6));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.1);
+    dl.position.set(3, 8, 4); dl.castShadow = true; scene.add(dl);
+    scene.add(new THREE.PointLight(0x00e5ff, 0.4, 30, 2));
+    scene.add(new THREE.GridHelper(40, 40, 0x1a2535, 0x1a2535));
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.MeshStandardMaterial({ color:0x090d12, roughness:1 })
+    );
+    floor.rotation.x = -Math.PI/2; floor.position.y = -0.2;
+    floor.receiveShadow = true; scene.add(floor);
+
+    // ── Carro (chasis acrílico + ruedas), base Deepseek ────────────
+    const carRoot = new THREE.Group(); scene.add(carRoot);
+    const chassisGeo = new THREE.BoxGeometry(1.2, 0.3, 1.8);
+    const chassis = new THREE.Mesh(chassisGeo, new THREE.MeshStandardMaterial({
+      color:0x00bcd4, transparent:true, opacity:0.82, roughness:0.12, side:THREE.DoubleSide
+    }));
+    chassis.castShadow = chassis.receiveShadow = true; carRoot.add(chassis);
+    carRoot.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(chassisGeo),
+      new THREE.LineBasicMaterial({ color:0x00e5ff })
+    ));
+    const wheelGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.4, 24);
+    const wheelMat = new THREE.MeshStandardMaterial({ color:0x222222 });
+    const wheels = [];
+    [[-0.6,-0.1,0.8],[0.6,-0.1,0.8],[-0.6,-0.1,-0.8],[0.6,-0.1,-0.8]].forEach(p=>{
+      const w=new THREE.Mesh(wheelGeo, wheelMat);
+      w.rotation.z=Math.PI/2; w.position.set(p[0],p[1],p[2]); w.castShadow=true;
+      carRoot.add(w); wheels.push(w);
+    });
+    // Soporte/pedestal del brazo al frente del chasis
+    const armSupport = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 0.18, 18),
+      new THREE.MeshStandardMaterial({ color:0x334155, roughness:0.3 })
+    );
+    armSupport.position.set(0, 0.18, 0.35); armSupport.castShadow = true;
+    carRoot.add(armSupport);
+
+    // ── Brazo: MeArm3D calibrado montado sobre el carro ────────────
+    // El efector del modelo alcanza hacia +X; rotamos el montaje -90°
+    // en Y para que apunte hacia el frente del carro (+Z local).
+    const ARM_SCALE = 0.7;
+    const armMount = new THREE.Group();
+    armMount.position.set(0, 0.22, 0.35);   // sobre el pedestal, al frente
+    armMount.rotation.y = -Math.PI/2;       // efector +X -> +Z (frente)
+    carRoot.add(armMount);
+    const meArm = new MeArm3D(armMount, meArmModel, ARM_SCALE);
+    meArm.setAngles(90, 90, 180);           // pose inicial calibrada
+
+    // ── Órbita manual (sigue al carro) ─────────────────────────────
+    let cTheta = 0, cPhi = 0.5, cDist = 6, cDrag = false, cLX = 0, cLY = 0;
+    ren.domElement.addEventListener('mousedown',  e => { cDrag=true; cLX=e.clientX; cLY=e.clientY; });
+    ren.domElement.addEventListener('touchstart', e => { cDrag=true; cLX=e.touches[0].clientX; cLY=e.touches[0].clientY; }, {passive:true});
+    window.addEventListener('mouseup',  () => cDrag=false);
+    window.addEventListener('touchend', () => cDrag=false);
+    window.addEventListener('mousemove', e => {
+      if(!cDrag) return;
+      cTheta -= (e.clientX-cLX)*0.012;
+      cPhi = Math.max(0.1, Math.min(1.3, cPhi-(e.clientY-cLY)*0.012));
+      cLX=e.clientX; cLY=e.clientY;
+    });
+    window.addEventListener('touchmove', e => {
+      if(!cDrag) return;
+      cTheta -= (e.touches[0].clientX-cLX)*0.012;
+      cPhi = Math.max(0.1, Math.min(1.3, cPhi-(e.touches[0].clientY-cLY)*0.012));
+      cLX=e.touches[0].clientX; cLY=e.touches[0].clientY;
+    }, {passive:true});
+    ren.domElement.addEventListener('wheel', e => {
+      cDist = Math.max(3, Math.min(18, cDist + e.deltaY*0.01));
+    }, {passive:true});
+
+    // ── Dead-reckoning del carro (igual que el gemelo de carro) ────
+    const carPos = { x:0, z:0, heading:0 };
+    let carMove = null, motorDir = "stop", wAngle = 0;
+    const SL = 1/(60*0.4);          // dm por frame (recto)
+    const SR = (Math.PI/2)/(60*2);  // rad por frame (giro)
+
+    function animUnified(){
+      requestAnimationFrame(animUnified);
+      if(carMove){
+        if(carMove.type==='fwd' || carMove.type==='back'){
+          const sign = carMove.type==='fwd' ? -1 : 1;
+          const step = Math.min(SL, carMove.dmLeft);
+          carPos.x -= sign*Math.sin(carPos.heading)*step;
+          carPos.z -= sign*Math.cos(carPos.heading)*step;
+          carMove.dmLeft -= step; wAngle += sign*0.18;
+          if(carMove.dmLeft<=0) carMove=null;
+        } else {
+          const sign = carMove.type==='left' ? 1 : -1;
+          const R = carMove.radio, dT = Math.min(SR, carMove.radLeft);
+          const cx = carPos.x + sign*R*Math.cos(carPos.heading);
+          const cz = carPos.z - sign*R*Math.sin(carPos.heading);
+          const curA = Math.atan2(carPos.z-cz, carPos.x-cx);
+          const newA = curA - sign*dT;
+          carPos.x = cx + R*Math.cos(newA);
+          carPos.z = cz + R*Math.sin(newA);
+          carPos.heading += sign*dT;
+          carMove.radLeft -= dT; wAngle += 0.1;
+          if(carMove.radLeft<=0) carMove=null;
+        }
+      }
+      // Frente (brazo, +Z local) apunta a la dirección de avance
+      carRoot.position.set(carPos.x, 0, carPos.z);
+      carRoot.rotation.y = carPos.heading;
+      wheels[0].rotation.x = wheels[1].rotation.x = wAngle;
+
+      cam.position.set(
+        carPos.x + cDist*Math.sin(carPos.heading+cTheta)*Math.cos(cPhi),
+        cDist*Math.sin(cPhi) + 1.5,
+        carPos.z + cDist*Math.cos(carPos.heading+cTheta)*Math.cos(cPhi)
+      );
+      cam.lookAt(carPos.x, 0.8, carPos.z);
+      ren.render(scene, cam);
+    }
+    animUnified();
+
+    // ── Datos del bus PubSub ───────────────────────────────────────
+    // Brazo: ángulos reales del servo -> MeArm3D calibrado
+    bus.sub_pre("sensors/arm", (t,d) => {
+      const b = d.base??90, h = d.hombro??90, c = d.codo??180;
+      try { meArm.setAngles(b, h, c); } catch(e){ console.warn("twin arm:", e); }
+      document.getElementById("uArmBase").textContent   = Math.round(b);
+      document.getElementById("uArmHombro").textContent = Math.round(h);
+      document.getElementById("uArmCodo").textContent   = Math.round(c);
+    });
+
+    // Movimiento del carro: dead-reckoning desde control/cmd
+    const CMDS = {'1':['left',5],'2':['fwd',5],'3':['right',5],
+                  '4':['left',10],'5':['fwd',10],'6':['right',10],
+                  '7':['left',15],'8':['fwd',15],'9':['right',15]};
+    const motorTxt = {fwd:"Adelante",back:"Atrás",left:"Izquierda",right:"Derecha",stop:"Detenido"};
+    bus.sub_pre("control/cmd", (t,d) => {
+      if(d.action==="ARM") return;
+      if(d.action==="STOP"){ motorDir="stop"; carMove=null; }
+      else if(d.action==="KEY"){
+        motorDir="stop"; const key=d.key;
+        if(CMDS[key]){
+          const [tipo,radio]=CMDS[key];
+          carMove = tipo==='fwd' ? {type:'fwd',dmLeft:radio}
+                                 : {type:tipo,radLeft:Math.PI/2,radio};
+          motorDir=tipo;
+        }
+        else if(key==='UP')    { carMove={type:'fwd', dmLeft:0.5};                 motorDir='fwd';   }
+        else if(key==='DOWN')  { carMove={type:'back',dmLeft:0.5};                 motorDir='back';  }
+        else if(key==='LEFT')  { carMove={type:'left', radLeft:Math.PI/4,radio:5}; motorDir='left';  }
+        else if(key==='RIGHT') { carMove={type:'right',radLeft:Math.PI/4,radio:5}; motorDir='right'; }
+      }
+      document.getElementById("uMotor").textContent = motorTxt[motorDir] || "—";
+    });
+    setInterval(()=>{ if(carMove===null && motorDir!=="stop"){ motorDir="stop"; document.getElementById("uMotor").textContent="Detenido"; } }, 300);
+
+    // Compatibilidad opcional con tópicos estilo Deepseek
+    bus.sub_pre("car/pose", (t,d) => {
+      if(d && typeof d.x==='number'){ carPos.x=d.y??carPos.x; carPos.z=d.x; carPos.heading=d.theta??carPos.heading; carMove=null; }
+    });
+    bus.sub_pre("arm/state", (t,d) => {
+      if(d && typeof d.base==='number') meArm.setAngles(d.base, d.hombro, d.codo);
+    });
+
+    // ── Responsive ─────────────────────────────────────────────────
+    window.addEventListener('resize', () => {
+      W = div.clientWidth || 320;
+      ren.setSize(W, H); cam.aspect = W/H; cam.updateProjectionMatrix();
+    });
+  })(); } catch(e){
+    console.error('GEMELO UNIFICADO 3D ERROR:', e);
+    const d = document.getElementById("unifiedTwin3d");
+    if(d) d.innerHTML = '<div style="color:#ef4444;padding:10px;font-family:monospace;font-size:11px;">Error gemelo unificado:<br>'+e.message+'</div>';
+  }
+  </script>
+  <!-- ===================================================== -->
+  <!-- PANEL: CALIBRACIÓN DE POSE DEL BRAZO                  -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-arm-cal">
+    <h3>Calibración del brazo <span>ir a pose · leer ángulos</span></h3>
+    <div style="font-size:.72rem;color:var(--muted);">
+      Escribe ángulos (se redondean a múltiplos de 15°) y pulsa <b>Ir a pose</b>.
+      El brazo se mueve incrementalmente; los <b>ángulos reales</b> (eco del robot) salen abajo.
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div><label>Base</label><input id="poseBase" type="number" value="90" step="15" min="0" max="180"></div>
+      <div><label>Hombro</label><input id="poseHombro" type="number" value="90" step="15" min="0" max="180"></div>
+      <div><label>Codo</label><input id="poseCodo" type="number" value="90" step="15" min="0" max="180"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="primary" id="btnPoseGo" style="flex:2;min-width:120px;">Ir a pose</button>
+      <button id="btnPoseExtend" style="flex:2;min-width:130px;">Estirar (máx alcance)</button>
+      <button id="btnPoseHome" style="flex:1;min-width:80px;">Home</button>
+    </div>
+    <div class="volt-display" style="gap:4px;">
+      <span class="volt-label">Ángulos reales (sensors/arm)</span>
+      <div style="font-family:var(--mono);font-size:1.1rem;color:var(--accent);" id="poseReadout">Base 90 · Hombro 90 · Codo 90</div>
+    </div>
+  </section>
+
+  <script>
+  (function(){
+    const cur = { base:90, hombro:90, codo:90 };
+    const out = document.getElementById("poseReadout");
+    const show = () => { out.textContent = `Base ${cur.base} · Hombro ${cur.hombro} · Codo ${cur.codo}`; };
+    bus.sub_pre("sensors/arm", (t,d) => {
+      if (typeof d.base === 'number'){ cur.base=d.base; cur.hombro=d.hombro; cur.codo=d.codo; show(); }
+    });
+    const armKey = k => bus.pub_pre("control/cmd", { action:"ARM", key:k });
+    const sleep  = ms => new Promise(r=>setTimeout(r,ms));
+    const snap15 = v => Math.round(v/15)*15;
+    let busy = false;
+
+    async function gotoPose(tb, th, tc){
+      if (busy) return; busy = true;
+      try {
+        const tgt = { base:snap15(tb), hombro:snap15(th), codo:snap15(tc) };
+        const axes = [['hombro','UP','DOWN'], ['codo','CODO_UP','CODO_DOWN'], ['base','LEFT','RIGHT']];
+        for (const [ax,kp,kn] of axes){
+          let steps = Math.round((tgt[ax] - cur[ax]) / 15);
+          const key = steps >= 0 ? kp : kn; steps = Math.abs(steps);
+          for (let i=0;i<steps;i++){
+            armKey(key);
+            cur[ax] += (key===kp ? 15 : -15);
+            try {
+              bus.publish(bus.prefix + "/sensors/arm",
+                          { base:cur.base, hombro:cur.hombro, codo:cur.codo, robot:"robot07" });
+            } catch(e){ console.error("mirror arm:", e); }
+            show();
+            await sleep(320);
+          }
+        }
+      } catch(e){
+        console.error("gotoPose:", e);
+      } finally {
+        busy = false;   // nunca se queda bloqueado
+      }
+    }
+    document.getElementById("btnPoseGo").onclick = () => gotoPose(
+      +document.getElementById("poseBase").value,
+      +document.getElementById("poseHombro").value,
+      +document.getElementById("poseCodo").value);
+    document.getElementById("btnPoseExtend").onclick = () => {
+      // Pose extendida al frente para medir el alcance mínimo de la punta.
+      // (en tu mecánica hombro ALTO = abajo; codo extendido). Ajusta a gusto.
+      document.getElementById("poseBase").value   = 90;
+      document.getElementById("poseHombro").value = 150;
+      document.getElementById("poseCodo").value   = 30;
+      gotoPose(90, 150, 30);
+    };
+    document.getElementById("btnPoseHome").onclick = () => {
+      armKey("HOME");
+      cur.base=90; cur.hombro=90; cur.codo=90;
+      bus.publish(bus.prefix + "/sensors/arm", { base:90, hombro:90, codo:90, robot:"robot07" });
+      show();
+      document.getElementById("poseBase").value=90;
+      document.getElementById("poseHombro").value=90;
+      document.getElementById("poseCodo").value=90;
+    };
+  })();
+  </script>
+
+
+  <!-- ===================================================== -->
+  <!-- PANEL: RECOGER ESTIBA                                 -->
+  <!-- ===================================================== -->
+  <section class="panel" id="panel-estiba">
+    <h3>Recoger Estiba <span>hombro 180° · codo 0°</span></h3>
+    <div style="font-size:.72rem;color:var(--muted);line-height:1.5;">
+      Baja el MeArm a la pose de recogida de estiba: <b>Hombro 180° y Codo 0°</b>.
+      Con un solo click se envían todos los comandos de golpe — el firmware los
+      interpola y ambos motores se mueven al mismo tiempo de forma suave.
+    </div>
+
+    <!-- Botones de acción -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="primary" id="btnEstibaRecoger" style="flex:2;min-width:140px;">
+        📦 Recoger estiba
+      </button>
+      <button id="btnEstibaHome" style="flex:1;min-width:80px;">
+        🏠 Home
+      </button>
+    </div>
+
+    <!-- Estado visual -->
+    <div class="volt-display" style="gap:6px;">
+      <span class="volt-label">Estado</span>
+      <div style="font-family:var(--mono);font-size:1rem;color:var(--accent);" id="estibaStatus">En espera</div>
+      <!-- Barras de progreso de cada eje -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:3px;">
+            <span>Hombro</span><span id="estibaHombroVal">90°</span>
+          </div>
+          <div class="volt-bar-wrap">
+            <div class="volt-bar" id="estibaHombroBar" style="background:var(--accent);width:50%;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:3px;">
+            <span>Codo</span><span id="estibaCodoVal">90°</span>
+          </div>
+          <div class="volt-bar-wrap">
+            <div class="volt-bar" id="estibaCodoBar" style="background:var(--accent2);width:50%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border-color:var(--border);margin:4px 0;">
+
+    <!-- Giros bruscos -->
+    <h3 style="font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);">
+      Giro pivot <span style="color:var(--accent);">motores opuestos · 500 ms</span>
+    </h3>
+    <div style="font-size:.72rem;color:var(--muted);line-height:1.5;">
+      Motor izquierdo adelante + derecho atrás (o viceversa) durante <b>0.5 s</b>
+      → giro pronunciado sobre el propio eje.
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button id="btnSpinLeft"  style="flex:1;min-height:52px;font-size:1.15rem;font-weight:700;background:#0d2135;border:2px solid #1e5080;color:var(--accent);border-radius:8px;cursor:pointer;">
+        ↺ Pivot Izq
+      </button>
+      <button id="btnSpinRight" style="flex:1;min-height:52px;font-size:1.15rem;font-weight:700;background:#0d2135;border:2px solid #1e5080;color:var(--accent);border-radius:8px;cursor:pointer;">
+        ↻ Pivot Der
+      </button>
+    </div>
+
+    <!-- Motor individual -->
+    <h3 style="font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px;">
+      Motor individual <span style="color:var(--accent2);">izquierdo · derecho</span>
+    </h3>
+    <div style="font-size:.72rem;color:var(--muted);line-height:1.5;">
+      Activa <b>un solo motor</b> hacia adelante o atrás: <b>Motor Der 0.2 s</b> · <b>Motor Izq 0.29 s</b>.
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button id="btnMotorLFwd"  style="padding:10px 0;font-size:.82rem;font-weight:700;background:#1f1535;border:1px solid #6b3a9a;color:#c084fc;border-radius:8px;cursor:pointer;">Motor Izq ▲<br><span style="font-size:.68rem;font-weight:400;">Adelante</span></button>
+      <button id="btnMotorRFwd"  style="padding:10px 0;font-size:.82rem;font-weight:700;background:#1f1535;border:1px solid #6b3a9a;color:#c084fc;border-radius:8px;cursor:pointer;">Motor Der ▲<br><span style="font-size:.68rem;font-weight:400;">Adelante</span></button>
+      <button id="btnMotorLBack" style="padding:10px 0;font-size:.82rem;font-weight:700;background:#1f1535;border:1px solid #6b3a9a;color:#c084fc;border-radius:8px;cursor:pointer;">Motor Izq ▼<br><span style="font-size:.68rem;font-weight:400;">Atrás</span></button>
+      <button id="btnMotorRBack" style="padding:10px 0;font-size:.82rem;font-weight:700;background:#1f1535;border:1px solid #6b3a9a;color:#c084fc;border-radius:8px;cursor:pointer;">Motor Der ▼<br><span style="font-size:.68rem;font-weight:400;">Atrás</span></button>
+    </div>
+    <div id="spinStatus" style="font-family:var(--mono);font-size:.78rem;color:var(--muted);min-height:16px;"></div>
+
+    <div style="font-size:.65rem;color:var(--muted);">
+      ⚠ La base queda en su posición actual. Si necesitas recentrarla ve primero a
+      <b>Home</b> desde el panel de Calibración.
+    </div>
+  </section>
+
+  <script>
+  (function(){
+    // ── Estado local del brazo (se sincroniza con sensors/arm) ──────
+    const ep = { base:90, hombro:90, codo:90 };
+    bus.sub_pre("sensors/arm", (t, d) => {
+      if (typeof d.hombro === 'number'){
+        ep.hombro = d.hombro; ep.codo = d.codo; ep.base = d.base ?? ep.base;
+        updateBars();
+      }
+    });
+
+    const elStatus     = document.getElementById("estibaStatus");
+    const elHombroVal  = document.getElementById("estibaHombroVal");
+    const elCodoVal    = document.getElementById("estibaCodoVal");
+    const elHombroBar  = document.getElementById("estibaHombroBar");
+    const elCodoBar    = document.getElementById("estibaCodoBar");
+    const btnRecoger   = document.getElementById("btnEstibaRecoger");
+    const btnHome      = document.getElementById("btnEstibaHome");
+
+    function updateBars(){
+      elHombroVal.textContent = Math.round(ep.hombro) + "°";
+      elCodoVal.textContent   = Math.round(ep.codo)   + "°";
+      elHombroBar.style.width = (ep.hombro / 180 * 100).toFixed(1) + "%";
+      elCodoBar.style.width   = ((180 - ep.codo) / 180 * 100).toFixed(1) + "%";
+    }
+    updateBars();
+
+    const armKey = k => bus.pub_pre("control/cmd", { action:"ARM", key:k });
+
+    let busy = false;
+
+    // Envía los pasos en ráfaga síncrona usando los keys reales del firmware
+    // (UP/DOWN para hombro, CODO_UP/CODO_DOWN para codo), 15° por paso.
+    // Ambos ejes se intercalan en el mismo loop → llegan al mismo tiempo.
+    // Sin snap15, sin clamp: calcula exactamente los pasos necesarios desde
+    // la pose ACTUAL del robot (leída de sensors/arm).
+    function gotoSimult(targetHombro, targetCodo){
+      const keyH = targetHombro >= ep.hombro ? "UP"        : "DOWN";
+      const keyC = targetCodo   <= ep.codo   ? "CODO_DOWN" : "CODO_UP";
+
+      // Número exacto de pasos de 15° para cada eje
+      let stepsH = Math.round(Math.abs(targetHombro - ep.hombro) / 15);
+      let stepsC = Math.round(Math.abs(targetCodo   - ep.codo)   / 15);
+
+      const total = Math.max(stepsH, stepsC);
+      if (total === 0) return;
+
+      // Ráfaga: un paso de cada eje por iteración (simultáneo)
+      for (let i = 0; i < total; i++){
+        if (stepsH > 0){ armKey(keyH); stepsH--; ep.hombro += (keyH==="UP" ? 15 : -15); }
+        if (stepsC > 0){ armKey(keyC); stepsC--; ep.codo   += (keyC==="CODO_UP" ? 15 : -15); }
+      }
+
+      // Fija exactamente el valor final (por si hubo redondeo)
+      ep.hombro = targetHombro;
+      ep.codo   = targetCodo;
+
+      try {
+        bus.publish(bus.prefix + "/sensors/arm",
+          { base: ep.base, hombro: ep.hombro, codo: ep.codo, robot:"robot07" });
+      } catch(e){ console.error("estiba mirror:", e); }
+      updateBars();
+    }
+
+    // ── Botón: Recoger estiba ────────────────────────────────────
+    btnRecoger.onclick = () => {
+      if (busy) return;
+      busy = true;
+      btnRecoger.disabled = true;
+      btnHome.disabled    = true;
+      elStatus.style.color = "var(--warn)";
+      elStatus.textContent = "⏳ Enviando pose de estiba…";
+      addLog("estiba", "Recoger estiba → Hombro 180° Codo 0°");
+      try {
+        gotoSimult(180, 0);
+        elStatus.style.color = "var(--ok)";
+        elStatus.textContent = "✅ Comandos enviados · Hombro 180° Codo 0°";
+        addLog("estiba", "✅ Ráfaga enviada: Hombro 180° Codo 0°");
+      } catch(e){
+        elStatus.style.color = "var(--danger)";
+        elStatus.textContent = "⚠ Error: " + e;
+        console.error("estiba:", e);
+      } finally {
+        busy = false;
+        btnRecoger.disabled = false;
+        btnHome.disabled    = false;
+      }
+    };
+
+    // ── Botón: Home ─────────────────────────────────────────────
+    btnHome.onclick = () => {
+      if (busy) return;
+      busy = true;
+      btnRecoger.disabled = true;
+      btnHome.disabled    = true;
+      elStatus.style.color = "var(--warn)";
+      elStatus.textContent = "⏳ Volviendo a HOME…";
+      addLog("estiba", "HOME desde panel estiba");
+      try {
+        armKey("HOME");
+        ep.hombro = 90; ep.codo = 90;
+        bus.publish(bus.prefix + "/sensors/arm",
+          { base: ep.base, hombro: 90, codo: 90, robot:"robot07" });
+        updateBars();
+        elStatus.style.color = "var(--accent)";
+        elStatus.textContent = "🏠 En HOME";
+        addLog("estiba", "✅ HOME enviado");
+      } catch(e){
+        elStatus.style.color = "var(--danger)";
+        elStatus.textContent = "⚠ Error: " + e;
+      } finally {
+        busy = false;
+        btnRecoger.disabled = false;
+        btnHome.disabled    = false;
+      }
+    };
+
+    // ── Giros pivot y motor individual ──────────────────────────────────
+    const spinEl   = document.getElementById("spinStatus");
+    const btnSpinL = document.getElementById("btnSpinLeft");
+    const btnSpinR = document.getElementById("btnSpinRight");
+    const btnMLFwd  = document.getElementById("btnMotorLFwd");
+    const btnMRFwd  = document.getElementById("btnMotorRFwd");
+    const btnMLBack = document.getElementById("btnMotorLBack");
+    const btnMRBack = document.getElementById("btnMotorRBack");
+
+    // Publica un comando de motor al bus (misma vía que el resto del dashboard)
+    // Comandos de motor individual y stop — protocolo firmware
+    const motorCmd = (motor, dir) =>
+      bus.pub_pre("control/cmd", { action:"MOTOR", motor, dir });
+    const motorStop = () =>
+      bus.pub_pre("control/cmd", { action:"STOP" });
+    // Pivot usa KEY directo → un solo mensaje → firmware lo ejecuta con motores opuestos
+    const pivotCmd = dir =>
+      bus.pub_pre("control/cmd", { action:"KEY", key: dir === "LEFT" ? "PIVOT_LEFT" : "PIVOT_RIGHT" });
+
+    let spinBusy = false;
+    const allSpinBtns = [btnSpinL, btnSpinR, btnMLFwd, btnMRFwd, btnMLBack, btnMRBack];
+
+    function setSpinBusy(state){
+      spinBusy = state;
+      allSpinBtns.forEach(b => b.disabled = state);
+    }
+    function spinStatus(msg, color){ spinEl.style.color = color; spinEl.textContent = msg; }
+
+    // ── Pivot: KEY "PIVOT_LEFT"|"PIVOT_RIGHT" → firmware activa motores opuestos 1 s ──
+    // PIVOT_LEFT  : motor izq ATRÁS  + motor der ADELANTE
+    // PIVOT_RIGHT : motor izq ADELANTE + motor der ATRÁS
+    async function doPivot(dir){
+      if (spinBusy) return;
+      setSpinBusy(true);
+      const label = dir === "LEFT" ? "↺ Pivot izquierda…" : "↻ Pivot derecha…";
+      spinStatus(label, "var(--warn)");
+      addLog("estiba", `PIVOT ${dir} → KEY PIVOT_${dir} (motores opuestos 1 s)`);
+
+      pivotCmd(dir);   // un solo comando — el firmware maneja los 1 s y el STOP
+
+      // Esperamos 1.1 s en el dashboard solo para feedback visual (el robot ya frenó solo)
+      await new Promise(r => setTimeout(r, 1100));
+      spinStatus(`✅ Pivot ${dir === "LEFT" ? "izquierda" : "derecha"} listo`, "var(--ok)");
+      addLog("estiba", `✅ PIVOT ${dir} completado`);
+      setSpinBusy(false);
+    }
+
+    // ── Motor individual: MOTOR + motor + dir → firmware activa y frena solo ──
+    // Motor Der: 0.3 s · Motor Izq: 0.4 s
+    async function doSingleMotor(motor, dir){
+      if (spinBusy) return;
+      setSpinBusy(true);
+      const mLabel   = motor === "left" ? "Izq" : "Der";
+      const dLabel   = dir   === "fwd"  ? "▲ adelante" : "▼ atrás";
+      const duration = motor === "left" ? 290 : 200;   // Izq 0.29 s · Der 0.2 s
+      spinStatus(`Motor ${mLabel} ${dLabel}…`, "var(--warn)");
+      addLog("estiba", `MOTOR ${motor} ${dir} — ${duration / 1000} s`);
+
+      motorCmd(motor, dir);
+
+      await new Promise(r => setTimeout(r, duration + 100));   // +100 ms margen visual
+      spinStatus(`✅ Motor ${mLabel} ${dLabel} listo`, "var(--ok)");
+      addLog("estiba", `✅ MOTOR ${motor} ${dir} completado`);
+      setSpinBusy(false);
+    }
+
+    btnSpinL.onclick  = () => doPivot("LEFT");
+    btnSpinR.onclick  = () => doPivot("RIGHT");
+    btnMLFwd.onclick  = () => doSingleMotor("left",  "fwd");
+    btnMRFwd.onclick  = () => doSingleMotor("right", "fwd");
+    btnMLBack.onclick = () => doSingleMotor("left",  "back");
+    btnMRBack.onclick = () => doSingleMotor("right", "back");
+  })();
+  </script>
+
+</div><!-- #grid -->
+</body>
+</html>
